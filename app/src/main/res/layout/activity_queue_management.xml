@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/flowq_bg">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+    <TextView android:id="@+id/btnBack" android:layout_width="48dp" android:layout_height="44dp" android:gravity="center" android:text="‹" android:textSize="30sp" android:textColor="@color/flowq_navy"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Queue Management" android:textColor="@color/flowq_navy" android:textSize="29sp" android:textStyle="bold"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Serve, skip and monitor customers in real time." android:textColor="@color/flowq_secondary" android:textSize="14sp"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:background="@drawable/bg_queue_token" android:gravity="center" android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NOW SERVING" android:textColor="@color/flowq_secondary" android:textSize="11sp" android:letterSpacing="0.12"/>
+        <TextView android:id="@+id/tvServingToken" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="A18" android:textColor="@color/flowq_navy" android:textSize="52sp" android:textStyle="bold"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 customers waiting" android:textColor="@color/flowq_success" android:textSize="13sp"/>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/bg_soft_card" android:orientation="vertical" android:padding="18dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Next token" android:textColor="@color/flowq_secondary" android:textSize="12sp"/>
+        <TextView android:id="@+id/tvNextToken" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="A19  •  General Consultation" android:textColor="@color/flowq_navy" android:textSize="19sp" android:textStyle="bold"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="horizontal">
+            <Button android:id="@+id/btnServe" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:background="@drawable/bg_primary_button" android:text="Serve Next" android:textAllCaps="false" android:textColor="@color/white"/>
+            <Button android:id="@+id/btnSkip" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginStart="5dp" android:background="@drawable/bg_outline_button" android:text="Skip" android:textAllCaps="false" android:textColor="@color/flowq_danger"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Upcoming" android:textColor="@color/flowq_navy" android:textSize="18sp" android:textStyle="bold"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/bg_soft_card" android:padding="16dp" android:text="A20     Rahul K.     •     6 min\nA21     Priya S.     •     10 min\nA22     Neha P.     •     14 min" android:textColor="@color/flowq_navy" android:textSize="14sp" android:lineSpacingExtra="7dp"/>
+</LinearLayout>
+</ScrollView>

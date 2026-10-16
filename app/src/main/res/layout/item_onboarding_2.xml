@@ -3,49 +3,63 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingStart="28dp"
-    android:paddingEnd="28dp"
-    android:paddingTop="20dp"
-    android:paddingBottom="24dp">
+    android:gravity="center"
+    android:padding="28dp"
+    android:background="@drawable/bg_splash">
 
-    <FrameLayout
+    <ImageView
+        android:layout_width="100dp"
+        android:layout_height="100dp"
+        android:src="@drawable/logo_app"
+        android:contentDescription="FlowQ logo"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="Track in Real-Time"
+        android:gravity="center"
+        android:textColor="#182778"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1.1"
-        android:background="@drawable/bg_soft_card">
-
-        <TextView
-            android:id="@+id/illustrationBadge"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:text="A24"
-            android:textColor="@color/flowq_blue"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:background="@drawable/bg_outline_button"/>
-    </FrameLayout>
-
-    <Space android:layout_width="1dp" android:layout_height="26dp"/>
+        android:layout_weight="1"
+        android:layout_marginTop="12dp"
+        android:src="@drawable/queue_tracking"
+        android:contentDescription="Live queue tracking illustration"
+        android:scaleType="fitCenter" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Track Your Token Live"
-        android:textColor="@color/flowq_navy"
-        android:textSize="27sp"
-        android:textStyle="bold"/>
+        android:gravity="center"
+        android:layout_marginBottom="22dp"
+        android:text="Know your token position, estimated wait and queue updates."
+        android:textColor="#6876A8"
+        android:textSize="17sp" />
 
-    <Space android:layout_width="1dp" android:layout_height="10dp"/>
+    <Button
+        android:id="@+id/btnNext"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:background="@drawable/bg_primary_button"
+        android:backgroundTint="@null"
+        android:text="Next  →"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp" />
 
     <TextView
-        android:layout_width="match_parent"
+        android:id="@+id/tvSkip"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="See your token, people ahead, current serving token, and a live estimated waiting time."
-        android:textColor="@color/flowq_secondary"
-        android:textSize="15sp"
-        android:lineSpacingExtra="4dp"/>
+        android:padding="16dp"
+        android:text="Skip onboarding"
+        android:textColor="#596AA0"
+        android:textSize="14sp" />
 
-    <Space android:layout_width="1dp" android:layout_height="20dp"/>
 </LinearLayout>

@@ -87,7 +87,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_role_selector"
+                    android:background="@drawable/bg_role_unselected"
                     android:orientation="horizontal"
                     android:padding="4dp">
 

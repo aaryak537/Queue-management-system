@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -19,7 +18,6 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 public class CustomerDashboardActivity extends AppCompatActivity {
-
     private FirebaseAuth auth;
     private DatabaseReference userRef;
     private TextView tvWelcome;
@@ -34,76 +32,40 @@ public class CustomerDashboardActivity extends AppCompatActivity {
         tvWelcome = findViewById(R.id.tvWelcome);
         tvQueueStatus = findViewById(R.id.tvQueueStatus);
 
-        Button btnJoinQueue = findViewById(R.id.btnJoinQueue);
-        Button btnRefresh = findViewById(R.id.btnRefresh);
-        Button btnLogout = findViewById(R.id.btnLogout);
-
         FirebaseUser user = auth.getCurrentUser();
+        if (user == null) { goToLogin(); return; }
 
-        if (user == null) {
-            goToLogin();
-            return;
-        }
-
-        userRef = FirebaseDatabase.getInstance()
-                .getReference("Users")
-                .child(user.getUid());
-
+        userRef = FirebaseDatabase.getInstance().getReference("Users").child(user.getUid());
         loadProfile();
 
-        btnJoinQueue.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Toast.makeText(
-                        CustomerDashboardActivity.this,
-                        "Queue joining module is ready for the next FlowQ feature setup.",
-                        Toast.LENGTH_LONG
-                ).show();
-            }
-        });
+        Button btnJoinQueue = findViewById(R.id.btnJoinQueue);
+        Button btnMyQueue = findViewById(R.id.btnMyQueue);
+        Button btnExplore = findViewById(R.id.btnExplore);
+        TextView btnNotifications = findViewById(R.id.btnNotifications);
+        TextView btnProfile = findViewById(R.id.btnProfile);
+        TextView btnLogout = findViewById(R.id.btnLogout);
 
-        btnRefresh.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                loadProfile();
-            }
-        });
-
-        btnLogout.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                auth.signOut();
-                goToLogin();
-            }
-        });
+        btnJoinQueue.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openFindQueue(); } });
+        btnExplore.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openFindQueue(); } });
+        btnMyQueue.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { startActivity(new Intent(CustomerDashboardActivity.this, QueueDetailsActivity.class)); } });
+        btnNotifications.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { startActivity(new Intent(CustomerDashboardActivity.this, NotificationsActivity.class)); } });
+        btnProfile.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { startActivity(new Intent(CustomerDashboardActivity.this, ProfileActivity.class)); } });
+        btnLogout.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { auth.signOut(); goToLogin(); } });
     }
 
+    private void openFindQueue() { startActivity(new Intent(this, FindQueueActivity.class)); }
+
     private void loadProfile() {
-        if (userRef == null) {
-            return;
-        }
-
         userRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
+            @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
                 String name = snapshot.child("name").getValue(String.class);
-
                 if (name == null || name.trim().isEmpty()) {
                     FirebaseUser user = auth.getCurrentUser();
-                    name = user != null && user.getDisplayName() != null
-                            ? user.getDisplayName()
-                            : "Customer";
+                    name = user != null && user.getEmail() != null ? user.getEmail().split("@")[0] : "there";
                 }
-
-                tvWelcome.setText("Welcome, " + name);
-                tvQueueStatus.setText("You are not currently in a queue.");
+                tvWelcome.setText("Hello, " + name + "!");
             }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                tvWelcome.setText("Welcome to FlowQ");
-                tvQueueStatus.setText("Could not load your profile.");
-            }
+            @Override public void onCancelled(@NonNull DatabaseError error) { tvWelcome.setText("Hello, there!"); }
         });
     }
 

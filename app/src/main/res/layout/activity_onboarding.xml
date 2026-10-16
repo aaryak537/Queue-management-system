@@ -4,63 +4,98 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/flowq_bg">
+    android:background="#F7F8FF"
+    android:padding="24dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <TextView
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:paddingStart="24dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="8dp">
-
-        <TextView
-            android:id="@+id/tvBrand"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="FlowQ"
-            android:textColor="@color/flowq_navy"
-            android:textSize="20sp"
-            android:textStyle="bold"/>
-
-        <TextView
-            android:id="@+id/btnSkip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Skip"
-            android:textColor="@color/flowq_blue"
-            android:textStyle="bold"
-            android:padding="10dp"/>
-    </LinearLayout>
+        android:text="FlowQ"
+        android:textColor="#635BDB"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="12dp" />
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/viewPager"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"/>
+        android:layout_weight="1" />
 
     <LinearLayout
-        android:id="@+id/dotsContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:gravity="center"
         android:orientation="horizontal"
-        android:layout_marginBottom="18dp"/>
+        android:gravity="center"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="24dp">
+
+        <TextView
+            android:id="@+id/dot1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textSize="20sp"
+            android:textColor="#635BDB"
+            android:layout_marginHorizontal="6dp" />
+
+        <TextView
+            android:id="@+id/dot2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textSize="20sp"
+            android:textColor="#635BDB"
+            android:alpha="0.35"
+            android:layout_marginHorizontal="6dp" />
+
+        <TextView
+            android:id="@+id/dot3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textSize="20sp"
+            android:textColor="#635BDB"
+            android:alpha="0.35"
+            android:layout_marginHorizontal="6dp" />
+
+    </LinearLayout>
 
     <Button
         android:id="@+id/btnNext"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:layout_marginStart="28dp"
-        android:layout_marginEnd="28dp"
-        android:layout_marginBottom="26dp"
-        android:text="Continue"
+        android:text="Next →"
         android:textAllCaps="false"
-        android:textColor="@color/white"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:background="@drawable/bg_primary_button"/>
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#635BDB"
+        android:layout_marginBottom="12dp" />
+
+    <Button
+        android:id="@+id/btnGetStarted"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="Get Started"
+        android:textAllCaps="false"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#635BDB"
+        android:visibility="gone"
+        android:layout_marginBottom="12dp" />
+
+    <Button
+        android:id="@+id/btnSkip"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="center_horizontal"
+        android:text="Skip"
+        android:textAllCaps="false"
+        android:textColor="#635BDB"
+        android:backgroundTint="#F7F8FF" />
+
 </LinearLayout>

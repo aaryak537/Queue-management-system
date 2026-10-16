@@ -4,7 +4,7 @@
     <application
         android:theme="@style/Theme.FlowQ"
         android:label="@string/app_name"
-        android:icon="@drawable/flowq"
+        android:icon="@drawable/logo_app"
         android:allowBackup="true">
 
         <activity
@@ -24,6 +24,12 @@
         <activity android:name=".OnboardingActivity" />
         <activity android:name=".CustomerDashboardActivity" />
         <activity android:name=".AdminDashboardActivity" />
+        <activity android:name=".FindQueueActivity" />
+        <activity android:name=".QueueDetailsActivity" />
+        <activity android:name=".NotificationsActivity" />
+        <activity android:name=".ProfileActivity" />
+        <activity android:name=".QueueManagementActivity" />
+        <activity android:name=".AnalyticsActivity" />
 
     </application>
 

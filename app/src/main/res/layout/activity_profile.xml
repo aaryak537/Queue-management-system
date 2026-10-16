@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/flowq_bg">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+    <TextView android:id="@+id/btnBack" android:layout_width="48dp" android:layout_height="44dp" android:gravity="center" android:text="‹" android:textSize="30sp" android:textColor="@color/flowq_navy"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="My profile" android:textColor="@color/flowq_navy" android:textSize="30sp" android:textStyle="bold"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:background="@drawable/bg_soft_card" android:gravity="center_horizontal" android:orientation="vertical" android:padding="24dp">
+        <ImageView android:layout_width="82dp" android:layout_height="82dp" android:src="@drawable/flowq" android:contentDescription="FlowQ"/>
+        <TextView android:id="@+id/tvProfileName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="FlowQ User" android:textColor="@color/flowq_navy" android:textSize="21sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/tvProfileEmail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="your@email.com" android:textColor="@color/flowq_secondary" android:textSize="13sp"/>
+    </LinearLayout>
+    <Button android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="14dp" android:background="@drawable/bg_soft_card" android:text="Personal details" android:textAllCaps="false" android:gravity="start|center_vertical" android:paddingStart="18dp" android:textColor="@color/flowq_navy"/>
+    <Button android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="10dp" android:background="@drawable/bg_soft_card" android:text="Notification preferences" android:textAllCaps="false" android:gravity="start|center_vertical" android:paddingStart="18dp" android:textColor="@color/flowq_navy"/>
+    <Button android:id="@+id/btnLogout" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="10dp" android:background="@drawable/bg_outline_button" android:text="Log out" android:textAllCaps="false" android:textColor="@color/flowq_danger"/>
+</LinearLayout>
+</ScrollView>

@@ -6,28 +6,32 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.viewpager2.widget.ViewPager2;
 
 public class OnboardingAdapter extends RecyclerView.Adapter<OnboardingAdapter.PageHolder> {
 
-    private final android.content.Context context;
-
-    public OnboardingAdapter(android.content.Context context) {
-        this.context = context;
-    }
+    private final int[] layouts = {
+            R.layout.item_onboarding_1,
+            R.layout.item_onboarding_2,
+            R.layout.item_onboarding_3
+    };
 
     @Override
     public int getItemCount() {
-        return 3;
+        return layouts.length;
     }
 
     @NonNull
     @Override
     public PageHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        int layout = viewType == 0 ? R.layout.item_onboarding_1 :
-                viewType == 1 ? R.layout.item_onboarding_2 : R.layout.item_onboarding_3;
-        View view = LayoutInflater.from(context).inflate(layout, parent, false);
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(layouts[viewType], parent, false);
+
         return new PageHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull PageHolder holder, int position) {
+        // No binding required because each page has its own XML layout.
     }
 
     @Override
@@ -35,11 +39,8 @@ public class OnboardingAdapter extends RecyclerView.Adapter<OnboardingAdapter.Pa
         return position;
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull PageHolder holder, int position) {
-    }
-
     static class PageHolder extends RecyclerView.ViewHolder {
+
         PageHolder(@NonNull View itemView) {
             super(itemView);
         }

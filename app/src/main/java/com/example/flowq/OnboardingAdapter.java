@@ -25,14 +25,11 @@ public class OnboardingAdapter extends RecyclerView.Adapter<OnboardingAdapter.Pa
     public PageHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(layouts[viewType], parent, false);
-
         return new PageHolder(view);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull PageHolder holder, int position) {
-        // No binding required because each page has its own XML layout.
-    }
+    public void onBindViewHolder(@NonNull PageHolder holder, int position) {}
 
     @Override
     public int getItemViewType(int position) {
@@ -40,7 +37,6 @@ public class OnboardingAdapter extends RecyclerView.Adapter<OnboardingAdapter.Pa
     }
 
     static class PageHolder extends RecyclerView.ViewHolder {
-
         PageHolder(@NonNull View itemView) {
             super(itemView);
         }

@@ -65,11 +65,17 @@ public class PhoneAuthActivity extends AppCompatActivity {
 
         initializeViews();
 
-        tvPhone.setText(
-                "OTP sent to " + phoneNumber
-        );
+        if (phoneNumber == null || !phoneNumber.matches("\\+[1-9][0-9]{7,14}")
+                || selectedRole == null
+                || (!selectedRole.equals("Customer") && !selectedRole.equals("Admin"))) {
+            Toast.makeText(this, "Invalid sign-in request. Return to login and try again.",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
 
-        sendOTP(phoneNumber);
+        tvPhone.setText("Sending OTP to " + phoneNumber);
+        sendOTP(false);
     }
 
     private void initializeViews() {
@@ -96,19 +102,21 @@ public class PhoneAuthActivity extends AppCompatActivity {
                     @Override
                     public void onClick(View v) {
 
-                        sendOTP(phoneNumber);
+                        sendOTP(true);
                     }
                 }
         );
     }
 
-    private void sendOTP(String phone) {
+    private void sendOTP(boolean isResend) {
 
         btnVerify.setEnabled(false);
+        tvResend.setEnabled(false);
+        tvPhone.setText("Sending OTP to " + phoneNumber);
 
-        PhoneAuthOptions options =
+        PhoneAuthOptions.Builder optionsBuilder =
                 PhoneAuthOptions.newBuilder(mAuth)
-                        .setPhoneNumber(phone)
+                        .setPhoneNumber(phoneNumber)
                         .setTimeout(
                                 60L,
                                 TimeUnit.SECONDS
@@ -131,11 +139,12 @@ public class PhoneAuthActivity extends AppCompatActivity {
                                             @NonNull FirebaseException e) {
 
                                         btnVerify.setEnabled(true);
+                                        tvResend.setEnabled(true);
+                                        tvPhone.setText("Could not send OTP. Check the number and try again.");
 
                                         Toast.makeText(
                                                 PhoneAuthActivity.this,
-                                                "OTP failed: "
-                                                        + e.getMessage(),
+                                                "Could not send OTP. " + e.getLocalizedMessage(),
                                                 Toast.LENGTH_LONG
                                         ).show();
                                     }
@@ -149,6 +158,8 @@ public class PhoneAuthActivity extends AppCompatActivity {
                                         resendToken = token;
 
                                         btnVerify.setEnabled(true);
+                                        tvResend.setEnabled(true);
+                                        tvPhone.setText("OTP sent to " + phoneNumber);
 
                                         Toast.makeText(
                                                 PhoneAuthActivity.this,
@@ -157,12 +168,13 @@ public class PhoneAuthActivity extends AppCompatActivity {
                                         ).show();
                                     }
                                 }
-                        )
-                        .build();
+                        );
 
-        PhoneAuthProvider.verifyPhoneNumber(
-                options
-        );
+        if (isResend && resendToken != null) {
+            optionsBuilder.setForceResendingToken(resendToken);
+        }
+
+        PhoneAuthProvider.verifyPhoneNumber(optionsBuilder.build());
     }
 
     private void verifyOTP() {
@@ -220,6 +232,7 @@ public class PhoneAuthActivity extends AppCompatActivity {
             PhoneAuthCredential credential) {
 
         btnVerify.setEnabled(false);
+        tvResend.setEnabled(false);
         btnVerify.setText("Verifying...");
 
         mAuth.signInWithCredential(
@@ -369,6 +382,7 @@ public class PhoneAuthActivity extends AppCompatActivity {
     private void showError(String message) {
 
         btnVerify.setEnabled(true);
+        tvResend.setEnabled(true);
         btnVerify.setText("Verify OTP");
 
         Toast.makeText(

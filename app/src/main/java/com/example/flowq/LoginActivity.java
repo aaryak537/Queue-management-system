@@ -263,6 +263,7 @@ public class LoginActivity extends AppCompatActivity {
             etPassword.requestFocus();
             return;
         }
+        final String expectedRole = selectedRole;
         setLoginLoading(true);
         mAuth.signInWithEmailAndPassword(
                 email,
@@ -279,7 +280,7 @@ public class LoginActivity extends AppCompatActivity {
                             if (user != null) {
                                 checkUserRole(
                                         user.getUid(),
-                                        selectedRole
+                                        expectedRole
                                 );
                             } else {
                                 showError(
@@ -312,20 +313,8 @@ public class LoginActivity extends AppCompatActivity {
             etIdentifier.requestFocus();
             return;
         }
-        phone = phone.replace(
-                " ",
-                ""
-        );
-        if (!phone.startsWith("+")) {
-            if (phone.startsWith("0")) {
-                phone = "+91"
-                        + phone.substring(1);
-            } else {
-                phone = "+91"
-                        + phone;
-            }
-        }
-        if (phone.length() < 12) {
+        phone = normalizePhoneNumber(phone);
+        if (phone == null) {
             etIdentifier.setError(
                     "Enter a valid phone number"
             );
@@ -347,6 +336,27 @@ public class LoginActivity extends AppCompatActivity {
         );
         startActivity(intent);
     }
+    /**
+     * Normalize Indian local numbers to E.164 while allowing explicitly
+     * international numbers. Firebase Phone Auth requires E.164 format.
+     */
+    private String normalizePhoneNumber(String input) {
+        String phone = input.replaceAll("[\\s()\\-]", "");
+        if (phone.startsWith("00")) {
+            phone = "+" + phone.substring(2);
+        } else if (!phone.startsWith("+")) {
+            if (phone.startsWith("0")) {
+                phone = "+91" + phone.substring(1);
+            } else {
+                phone = "+91" + phone;
+            }
+        }
+        if (!phone.matches("\\+[1-9][0-9]{7,14}")) {
+            return null;
+        }
+        return phone;
+    }
+
     private void checkUserRole(
             String uid,
             String expectedRole) {
@@ -424,6 +434,11 @@ public class LoginActivity extends AppCompatActivity {
     private void setLoginLoading(
             boolean loading) {
         btnLogin.setEnabled(!loading);
+        rgRole.setEnabled(!loading);
+        rgLoginMethod.setEnabled(!loading);
+        rbUser.setEnabled(!loading);
+        rbAdmin.setEnabled(!loading);
+        rbPhone.setEnabled(!loading);
         if (loading) {
             btnLogin.setText(
                     "Please wait..."

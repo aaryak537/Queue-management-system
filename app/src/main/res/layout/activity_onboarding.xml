@@ -21,7 +21,7 @@
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/viewPager"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="wrap_content"
         android:layout_weight="1" />
 
     <LinearLayout
@@ -64,22 +64,10 @@
     </LinearLayout>
 
     <Button
-        android:id="@+id/btnNext"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:text="Next →"
-        android:textAllCaps="false"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:textColor="#FFFFFF"
-        android:backgroundTint="#635BDB"
-        android:layout_marginBottom="12dp" />
-
-    <Button
         android:id="@+id/btnGetStarted"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:text="Get Started"
+        android:text="Get Started →"
         android:textAllCaps="false"
         android:textSize="16sp"
         android:textStyle="bold"
@@ -87,15 +75,5 @@
         android:backgroundTint="#635BDB"
         android:visibility="gone"
         android:layout_marginBottom="12dp" />
-
-    <Button
-        android:id="@+id/btnSkip"
-        android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:layout_gravity="center_horizontal"
-        android:text="Skip"
-        android:textAllCaps="false"
-        android:textColor="#635BDB"
-        android:backgroundTint="#F7F8FF" />
 
 </LinearLayout>

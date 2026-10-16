@@ -6,17 +6,13 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
-import android.widget.LinearLayout;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.viewpager2.widget.ViewPager2;
 
 public class OnboardingActivity extends AppCompatActivity {
 
     private ViewPager2 viewPager;
-    private Button btnNext;
-    private Button btnSkip;
     private Button btnGetStarted;
 
     private View dot1;
@@ -32,8 +28,6 @@ public class OnboardingActivity extends AppCompatActivity {
         setContentView(R.layout.activity_onboarding);
 
         viewPager = findViewById(R.id.viewPager);
-        btnNext = findViewById(R.id.btnNext);
-        btnSkip = findViewById(R.id.btnSkip);
         btnGetStarted = findViewById(R.id.btnGetStarted);
 
         dot1 = findViewById(R.id.dot1);
@@ -56,22 +50,6 @@ public class OnboardingActivity extends AppCompatActivity {
                 }
         );
 
-        btnNext.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (currentPage < TOTAL_PAGES - 1) {
-                    viewPager.setCurrentItem(currentPage + 1, true);
-                }
-            }
-        });
-
-        btnSkip.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                openLoginScreen();
-            }
-        });
-
         btnGetStarted.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -86,10 +64,8 @@ public class OnboardingActivity extends AppCompatActivity {
         dot3.setAlpha(position == 2 ? 1.0f : 0.35f);
 
         if (position == TOTAL_PAGES - 1) {
-            btnNext.setVisibility(View.GONE);
             btnGetStarted.setVisibility(View.VISIBLE);
         } else {
-            btnNext.setVisibility(View.VISIBLE);
             btnGetStarted.setVisibility(View.GONE);
         }
     }

@@ -314,26 +314,9 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        mobile = mobile.replace(
-                " ",
-                ""
-        );
+        mobile = normalizePhoneNumber(mobile);
 
-        if (!mobile.startsWith("+")) {
-
-            if (mobile.startsWith("0")) {
-
-                mobile = "+91"
-                        + mobile.substring(1);
-
-            } else {
-
-                mobile = "+91"
-                        + mobile;
-            }
-        }
-
-        if (mobile.length() < 12) {
+        if (mobile == null) {
 
             etMobileNumber.setError(
                     "Enter a valid mobile number"
@@ -456,6 +439,27 @@ public class RegisterActivity extends AppCompatActivity {
         );
     }
 
+    /**
+     * Normalize a local Indian number to E.164, or validate an international
+     * number already supplied with a country code.
+     */
+    private String normalizePhoneNumber(String input) {
+        String phone = input.replaceAll("[\\s()\\-]", "");
+        if (phone.startsWith("00")) {
+            phone = "+" + phone.substring(2);
+        } else if (!phone.startsWith("+")) {
+            if (phone.startsWith("0")) {
+                phone = "+91" + phone.substring(1);
+            } else {
+                phone = "+91" + phone;
+            }
+        }
+        if (!phone.matches("\\+[1-9][0-9]{7,14}")) {
+            return null;
+        }
+        return phone;
+    }
+
     /*
      * Save user profile to Realtime Database
      */
@@ -500,9 +504,11 @@ public class RegisterActivity extends AppCompatActivity {
                                     openDashboard(role);
 
                                 } else {
-
+                                    // Avoid leaving a signed-in account with no
+                                    // corresponding FlowQ profile record.
+                                    mAuth.signOut();
                                     showError(
-                                            "Account created, but profile could not be saved."
+                                            "Account authentication succeeded, but the profile could not be saved. Please try again or contact support."
                                     );
                                 }
                             }

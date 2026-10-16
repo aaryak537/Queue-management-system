@@ -54,25 +54,13 @@ public class ForgotPasswordActivity extends AppCompatActivity {
                                         sendButton.setEnabled(true);
                                         sendButton.setText("Send Reset Link");
 
-                                        if (task.isSuccessful()) {
-                                            Toast.makeText(
-                                                    ForgotPasswordActivity.this,
-                                                    "Password reset link sent. Check your email.",
-                                                    Toast.LENGTH_LONG
-                                            ).show();
-                                        } else {
-                                            String message = "Could not send reset email.";
-                                            if (task.getException() != null
-                                                    && task.getException().getMessage() != null) {
-                                                message = task.getException().getMessage();
-                                            }
-
-                                            Toast.makeText(
-                                                    ForgotPasswordActivity.this,
-                                                    message,
-                                                    Toast.LENGTH_LONG
-                                            ).show();
-                                        }
+                                        // Keep the response generic so the screen does not
+                                        // reveal whether an email is registered in Firebase.
+                                        Toast.makeText(
+                                                ForgotPasswordActivity.this,
+                                                "If an account exists for this email, a reset link will be sent.",
+                                                Toast.LENGTH_LONG
+                                        ).show();
                                     }
                                 }
                         );

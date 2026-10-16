@@ -42,24 +42,4 @@
         android:textColor="#6876A8"
         android:textSize="17sp" />
 
-    <Button
-        android:id="@+id/btnNext"
-        android:layout_width="match_parent"
-        android:layout_height="58dp"
-        android:background="@drawable/bg_primary_button"
-        android:backgroundTint="@null"
-        android:text="Next  →"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:textSize="18sp" />
-
-    <TextView
-        android:id="@+id/tvSkip"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:text="Skip onboarding"
-        android:textColor="#596AA0"
-        android:textSize="14sp" />
-
 </LinearLayout>

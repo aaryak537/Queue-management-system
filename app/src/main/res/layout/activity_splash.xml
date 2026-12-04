@@ -1,79 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_splash">
 
-    <ImageView
-        android:id="@+id/ivFlowQArt"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_margin="12dp"
-        android:contentDescription="FlowQ logo and queue illustration"
-        android:scaleType="fitCenter"
-        android:src="@drawable/logo_app"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/tvTagline"
-        app:layout_constraintHeight_percent="0.72" />
-
-    <TextView
-        android:id="@+id/tvTagline"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp"
-        android:gravity="center"
-        android:text="Skip the Wait, Follow the Flow"
-        android:textColor="#111D69"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        app:layout_constraintTop_toBottomOf="@id/ivFlowQArt"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <TextView
-        android:id="@+id/tvDescription"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="30dp"
-        android:layout_marginTop="10dp"
-        android:gravity="center"
-        android:text="Join queues, track in real-time, and get things done — faster."
-        android:textColor="#6876A8"
-        android:textSize="15sp"
-        app:layout_constraintTop_toBottomOf="@id/tvTagline"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
     <LinearLayout
-        android:id="@+id/pageIndicator"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <!-- FlowQ Logo -->
+        <ImageView
+            android:layout_width="125dp"
+            android:layout_height="115dp"
+            android:src="@drawable/logo_app"
+            android:contentDescription="FlowQ Logo"
+            android:scaleType="fitCenter" />
+
+        <!-- Brand Name -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="FlowQ"
+            android:textColor="#21134D"
+            android:textSize="48sp"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif"
+            android:letterSpacing="-0.04"
+            android:includeFontPadding="false" />
+
+        <!-- Tagline -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="Queue Smarter.\nWait Better."
+            android:textColor="#39247A"
+            android:textSize="17sp"
+            android:lineSpacingExtra="5dp"
+            android:fontFamily="sans-serif-medium" />
+
+    </LinearLayout>
+
+    <!-- Loading Dots -->
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="48dp"
         android:gravity="center"
-        android:layout_marginBottom="20dp"
-        app:layout_constraintBottom_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:orientation="horizontal">
 
         <View
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:layout_margin="6dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_margin="5dp"
             android:background="@drawable/bg_role_selected" />
 
         <View
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:layout_margin="6dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_margin="5dp"
             android:background="@drawable/bg_role_unselected" />
 
         <View
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:layout_margin="6dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_margin="5dp"
             android:background="@drawable/bg_role_unselected" />
+
     </LinearLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

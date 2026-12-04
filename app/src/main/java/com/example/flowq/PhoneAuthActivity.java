@@ -370,7 +370,7 @@ public class PhoneAuthActivity extends AppCompatActivity {
 
             intent = new Intent(
                     PhoneAuthActivity.this,
-                    CustomerDashboardActivity.class
+                    UserDashboardActivity.class
             );
         }
 

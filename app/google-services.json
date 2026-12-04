@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1015074563427-0jpupof3ni4jqlq4lsevfpr6dkb56rcg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.flowq",
+            "certificate_hash": "a71c2381884a421e46df1745ce62a3ab1018f23e"
+          }
+        },
+        {
           "client_id": "1015074563427-lsv0k4obcprn5u1ckag17vktoq78n6m1.apps.googleusercontent.com",
           "client_type": 3
         }

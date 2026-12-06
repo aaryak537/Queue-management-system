@@ -1,4 +1,3 @@
-
 package com.example.flowq;
 
 import android.content.Intent;
@@ -47,14 +46,29 @@ import java.util.Map;
 
 import static com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL;
 
+
 public class RegisterActivity extends AppCompatActivity {
+
+    // =========================================
+    // FIREBASE
+    // =========================================
 
     private FirebaseAuth mAuth;
     private DatabaseReference usersRef;
     private CredentialManager credentialManager;
 
+    // =========================================
+    // ROLE SELECTOR
+    // =========================================
+
     private RadioGroup rgRole;
-    private RadioButton rbUser, rbAdmin;
+
+    private RadioButton rbUser;
+    private RadioButton rbAdmin;
+
+    // =========================================
+    // INPUT FIELDS
+    // =========================================
 
     private EditText etAdminNumber;
     private EditText etFullName;
@@ -63,18 +77,39 @@ public class RegisterActivity extends AppCompatActivity {
     private EditText etPassword;
     private EditText etConfirmPassword;
 
+    // =========================================
+    // BUTTONS
+    // =========================================
+
     private Button btnPrimary;
     private Button btnGoogleSignIn;
 
+    // =========================================
+    // TEXT VIEWS
+    // =========================================
+
     private TextView tvSecondary;
+    private TextView tvTitle;
+    private TextView tvSubtitle;
+
+    // =========================================
+    // VARIABLES
+    // =========================================
 
     private String selectedRole = "Customer";
 
     private boolean isLoading = false;
 
+
+    // =========================================
+    // ON CREATE
+    // =========================================
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+
         super.onCreate(savedInstanceState);
+
         setContentView(R.layout.activity_register);
 
         // Firebase initialization
@@ -85,36 +120,60 @@ public class RegisterActivity extends AppCompatActivity {
 
         credentialManager = CredentialManager.create(this);
 
-        // Connect XML views
+        // Role selector
         rgRole = findViewById(R.id.rgRole);
 
         rbUser = findViewById(R.id.rbUser);
         rbAdmin = findViewById(R.id.rbAdmin);
 
+        // Input fields
         etAdminNumber = findViewById(R.id.et_admin_number);
+
         etFullName = findViewById(R.id.et_full_name);
+
         etEmailAddress = findViewById(R.id.et_email_address);
+
         etMobileNumber = findViewById(R.id.et_mobile_number);
+
         etPassword = findViewById(R.id.et_password);
+
         etConfirmPassword = findViewById(R.id.et_confirm_password);
 
+        // Buttons
         btnPrimary = findViewById(R.id.btnPrimary);
+
         btnGoogleSignIn = findViewById(R.id.btnGoogleSignIn);
 
+        // Text views
         tvSecondary = findViewById(R.id.tvSecondary);
 
-        setupListeners();
+        tvTitle = findViewById(R.id.tvTitle);
 
-        // Set initial role appearance
+        tvSubtitle = findViewById(R.id.tvSubtitle);
+
+        // Initial state
+        selectedRole = "Customer";
+
+        rbUser.setChecked(true);
+
+        etAdminNumber.setVisibility(View.GONE);
+
         updateRoleAppearance(false);
+
+        updatePrimaryButtonText();
+
+        // Listeners
+        setupListeners();
     }
 
-    // --------------------------------------------------
-    // LISTENERS
-    // --------------------------------------------------
+
+    // =========================================
+    // SETUP LISTENERS
+    // =========================================
 
     private void setupListeners() {
 
+        // Role selection
         rgRole.setOnCheckedChangeListener(
                 new RadioGroup.OnCheckedChangeListener() {
 
@@ -122,6 +181,10 @@ public class RegisterActivity extends AppCompatActivity {
                     public void onCheckedChanged(
                             RadioGroup group,
                             int checkedId) {
+
+                        if (isLoading) {
+                            return;
+                        }
 
                         if (checkedId == R.id.rbAdmin) {
 
@@ -131,11 +194,12 @@ public class RegisterActivity extends AppCompatActivity {
 
                             updateRoleAppearance(true);
 
-                        } else {
+                        } else if (checkedId == R.id.rbUser) {
 
                             selectedRole = "Customer";
 
                             etAdminNumber.setText("");
+
                             etAdminNumber.setVisibility(View.GONE);
 
                             updateRoleAppearance(false);
@@ -143,90 +207,156 @@ public class RegisterActivity extends AppCompatActivity {
 
                         updatePrimaryButtonText();
                     }
-                });
+                }
+        );
 
-        btnPrimary.setOnClickListener(new View.OnClickListener() {
 
-            @Override
-            public void onClick(View v) {
-                registerUser();
-            }
-        });
+        // Create account button
+        btnPrimary.setOnClickListener(
+                new View.OnClickListener() {
 
-        btnGoogleSignIn.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
 
-            @Override
-            public void onClick(View v) {
-                signInWithGoogle();
-            }
-        });
+                        registerUser();
+                    }
+                }
+        );
 
-        tvSecondary.setOnClickListener(new View.OnClickListener() {
 
-            @Override
-            public void onClick(View v) {
+        // Google registration
+        btnGoogleSignIn.setOnClickListener(
+                new View.OnClickListener() {
 
-                startActivity(new Intent(
-                        RegisterActivity.this,
-                        LoginActivity.class
-                ));
+                    @Override
+                    public void onClick(View v) {
 
-                finish();
-            }
-        });
+                        signInWithGoogle();
+                    }
+                }
+        );
+
+
+        // Already have account - Login
+        tvSecondary.setOnClickListener(
+                new View.OnClickListener() {
+
+                    @Override
+                    public void onClick(View v) {
+
+                        Intent intent = new Intent(
+                                RegisterActivity.this,
+                                LoginActivity.class
+                        );
+
+                        startActivity(intent);
+
+                        finish();
+                    }
+                }
+        );
     }
 
-    // --------------------------------------------------
-    // ROLE SELECTOR APPEARANCE
-    // --------------------------------------------------
+
+    // =========================================
+    // ROLE CARD APPEARANCE
+    // =========================================
 
     private void updateRoleAppearance(boolean adminSelected) {
 
+        int selectedTextColor =
+                ContextCompat.getColor(this, R.color.white);
+
+        int unselectedTextColor =
+                android.graphics.Color.parseColor("#555C85");
+
+        int unselectedIconColor =
+                android.graphics.Color.parseColor("#6254D9");
+
+
         if (adminSelected) {
 
-            rbAdmin.setTextColor(
-                    ContextCompat.getColor(this, R.color.white)
-            );
-
+            // Admin selected
             rbAdmin.setBackgroundResource(
                     R.drawable.bg_role_selected
             );
 
-            rbUser.setTextColor(
-                    ContextCompat.getColor(this, R.color.grey_text)
+            rbAdmin.setTextColor(selectedTextColor);
+
+            rbAdmin.setCompoundDrawableTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            selectedTextColor
+                    )
             );
 
+
+            // Customer unselected
             rbUser.setBackgroundResource(
                     R.drawable.bg_role_unselected
+            );
+
+            rbUser.setTextColor(unselectedTextColor);
+
+            rbUser.setCompoundDrawableTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            unselectedIconColor
+                    )
+            );
+
+
+            tvTitle.setText("Admin Registration");
+
+            tvSubtitle.setText(
+                    "Create your account to manage FlowQ operations."
             );
 
         } else {
 
-            rbUser.setTextColor(
-                    ContextCompat.getColor(this, R.color.white)
-            );
-
+            // Customer selected
             rbUser.setBackgroundResource(
                     R.drawable.bg_role_selected
             );
 
-            rbAdmin.setTextColor(
-                    ContextCompat.getColor(this, R.color.grey_text)
+            rbUser.setTextColor(selectedTextColor);
+
+            rbUser.setCompoundDrawableTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            selectedTextColor
+                    )
             );
 
+
+            // Admin unselected
             rbAdmin.setBackgroundResource(
                     R.drawable.bg_role_unselected
+            );
+
+            rbAdmin.setTextColor(unselectedTextColor);
+
+            rbAdmin.setCompoundDrawableTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            unselectedIconColor
+                    )
+            );
+
+
+            tvTitle.setText("Create Your Account");
+
+            tvSubtitle.setText(
+                    "Join FlowQ and make every minute count."
             );
         }
     }
 
-    // --------------------------------------------------
-    // ADMIN NUMBER FORMAT VALIDATION
-    // --------------------------------------------------
+
+    // =========================================
+    // ADMIN NUMBER VALIDATION
+    // =========================================
 
     private boolean validateAdminNumberFormat() {
 
         if (!"Admin".equals(selectedRole)) {
+
             return true;
         }
 
@@ -234,7 +364,8 @@ public class RegisterActivity extends AppCompatActivity {
                 .toString()
                 .trim();
 
-        if (!adminNumber.matches("[0-9]{4,12}")) {
+        if (TextUtils.isEmpty(adminNumber)
+                || !adminNumber.matches("[0-9]{4,12}")) {
 
             etAdminNumber.setError(
                     "Enter a valid Admin Number"
@@ -248,18 +379,10 @@ public class RegisterActivity extends AppCompatActivity {
         return true;
     }
 
-    /*
-     * IMPORTANT:
-     * This method checks only the number format.
-     *
-     * It does NOT confirm that the Admin Number is authorized.
-     * Connect this validation to your trusted admin records
-     * before allowing real Admin registration.
-     */
 
-    // --------------------------------------------------
+    // =========================================
     // EMAIL REGISTRATION
-    // --------------------------------------------------
+    // =========================================
 
     private void registerUser() {
 
@@ -289,19 +412,23 @@ public class RegisterActivity extends AppCompatActivity {
         String confirmPassword = etConfirmPassword.getText()
                 .toString();
 
-        // Admin validation
+
+        // Admin number validation
         if (!validateAdminNumberFormat()) {
             return;
         }
+
 
         // Full name validation
         if (TextUtils.isEmpty(fullName)) {
 
             etFullName.setError("Enter your full name");
+
             etFullName.requestFocus();
 
             return;
         }
+
 
         // Email validation
         if (TextUtils.isEmpty(email)
@@ -316,8 +443,10 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+
         // Mobile number validation
-        final String finalMobile = normalizePhoneNumber(mobile);
+        final String finalMobile =
+                normalizePhoneNumber(mobile);
 
         if (finalMobile == null) {
 
@@ -330,8 +459,10 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+
         // Password validation
-        if (TextUtils.isEmpty(password) || password.length() < 6) {
+        if (TextUtils.isEmpty(password)
+                || password.length() < 6) {
 
             etPassword.setError(
                     "Password must contain at least 6 characters"
@@ -341,6 +472,7 @@ public class RegisterActivity extends AppCompatActivity {
 
             return;
         }
+
 
         // Confirm password validation
         if (!password.equals(confirmPassword)) {
@@ -354,17 +486,26 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        setRegisterLoading(true);
+
+        // Store selected role
+        final String finalRole = selectedRole;
 
         final String finalFullName = fullName;
+
         final String finalEmail = email;
-        final String finalRole = selectedRole;
+
         final String finalAdminNumber = adminNumber;
 
+
+        setRegisterLoading(true);
+
+
+        // Firebase email registration
         mAuth.createUserWithEmailAndPassword(
                 finalEmail,
                 password
-        ).addOnCompleteListener(this,
+        ).addOnCompleteListener(
+                this,
                 new OnCompleteListener<AuthResult>() {
 
                     @Override
@@ -404,12 +545,14 @@ public class RegisterActivity extends AppCompatActivity {
                             showError(message);
                         }
                     }
-                });
+                }
+        );
     }
 
-    // --------------------------------------------------
+
+    // =========================================
     // GOOGLE REGISTRATION
-    // --------------------------------------------------
+    // =========================================
 
     private void signInWithGoogle() {
 
@@ -417,14 +560,18 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+
+        // Admin validation
         if (!validateAdminNumberFormat()) {
             return;
         }
 
-        final String requestedRole = selectedRole;
 
+        // Phone validation
         final String phone = normalizePhoneNumber(
-                etMobileNumber.getText().toString().trim()
+                etMobileNumber.getText()
+                        .toString()
+                        .trim()
         );
 
         if (phone == null) {
@@ -438,11 +585,16 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+
+        final String requestedRole = selectedRole;
+
         final String adminNumber = etAdminNumber.getText()
                 .toString()
                 .trim();
 
+
         setRegisterLoading(true);
+
 
         GetGoogleIdOption googleIdOption =
                 new GetGoogleIdOption.Builder()
@@ -452,10 +604,12 @@ public class RegisterActivity extends AppCompatActivity {
                         )
                         .build();
 
+
         GetCredentialRequest request =
                 new GetCredentialRequest.Builder()
                         .addCredentialOption(googleIdOption)
                         .build();
+
 
         credentialManager.getCredentialAsync(
                 this,
@@ -479,6 +633,7 @@ public class RegisterActivity extends AppCompatActivity {
                         );
                     }
 
+
                     @Override
                     public void onError(
                             @NonNull GetCredentialException e) {
@@ -492,15 +647,17 @@ public class RegisterActivity extends AppCompatActivity {
         );
     }
 
-    // --------------------------------------------------
+
+    // =========================================
     // HANDLE GOOGLE CREDENTIAL
-    // --------------------------------------------------
+    // =========================================
 
     private void handleGoogleCredential(
             Credential credential,
             String requestedRole,
             String phone,
             String adminNumber) {
+
 
         if (!(credential instanceof CustomCredential)) {
 
@@ -511,8 +668,10 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+
         CustomCredential customCredential =
                 (CustomCredential) credential;
+
 
         if (!TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(
                 customCredential.getType())) {
@@ -524,12 +683,14 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+
         try {
 
             GoogleIdTokenCredential googleCredential =
                     GoogleIdTokenCredential.createFrom(
                             customCredential.getData()
                     );
+
 
             firebaseAuthWithGoogle(
                     googleCredential.getIdToken(),
@@ -546,9 +707,10 @@ public class RegisterActivity extends AppCompatActivity {
         }
     }
 
-    // --------------------------------------------------
+
+    // =========================================
     // FIREBASE GOOGLE AUTHENTICATION
-    // --------------------------------------------------
+    // =========================================
 
     private void firebaseAuthWithGoogle(
             String idToken,
@@ -556,11 +718,17 @@ public class RegisterActivity extends AppCompatActivity {
             final String adminNumber,
             final String requestedRole) {
 
+
         AuthCredential credential =
-                GoogleAuthProvider.getCredential(idToken, null);
+                GoogleAuthProvider.getCredential(
+                        idToken,
+                        null
+                );
+
 
         mAuth.signInWithCredential(credential)
-                .addOnCompleteListener(this,
+                .addOnCompleteListener(
+                        this,
                         new OnCompleteListener<AuthResult>() {
 
                             @Override
@@ -579,8 +747,10 @@ public class RegisterActivity extends AppCompatActivity {
                                     return;
                                 }
 
+
                                 FirebaseUser user =
                                         mAuth.getCurrentUser();
+
 
                                 if (user == null) {
 
@@ -591,6 +761,7 @@ public class RegisterActivity extends AppCompatActivity {
                                     return;
                                 }
 
+
                                 checkGoogleUserProfile(
                                         user,
                                         phone,
@@ -598,12 +769,14 @@ public class RegisterActivity extends AppCompatActivity {
                                         requestedRole
                                 );
                             }
-                        });
+                        }
+                );
     }
 
-    // --------------------------------------------------
+
+    // =========================================
     // CHECK EXISTING GOOGLE USER
-    // --------------------------------------------------
+    // =========================================
 
     private void checkGoogleUserProfile(
             final FirebaseUser user,
@@ -611,31 +784,37 @@ public class RegisterActivity extends AppCompatActivity {
             final String adminNumber,
             final String requestedRole) {
 
+
         usersRef.child(user.getUid())
                 .get()
-                .addOnCompleteListener(this,
+                .addOnCompleteListener(
+                        this,
                         new OnCompleteListener<DataSnapshot>() {
 
                             @Override
                             public void onComplete(
                                     @NonNull Task<DataSnapshot> task) {
 
+
                                 if (!task.isSuccessful()) {
 
                                     mAuth.signOut();
 
                                     showError(
-                                            "Could not load your FlowQ profile. Please try again."
+                                            "Could not load your FlowQ profile."
                                     );
 
                                     return;
                                 }
 
+
                                 DataSnapshot snapshot =
                                         task.getResult();
 
-                                // Existing FlowQ account
-                                if (snapshot != null && snapshot.exists()) {
+
+                                // Existing FlowQ profile
+                                if (snapshot != null
+                                        && snapshot.exists()) {
 
                                     mAuth.signOut();
 
@@ -646,7 +825,8 @@ public class RegisterActivity extends AppCompatActivity {
                                     return;
                                 }
 
-                                // New Google account
+
+                                // New Google registration
                                 String name = user.getDisplayName();
 
                                 if (TextUtils.isEmpty(name)) {
@@ -656,7 +836,9 @@ public class RegisterActivity extends AppCompatActivity {
                                             .trim();
                                 }
 
+
                                 String email = user.getEmail();
+
 
                                 if (TextUtils.isEmpty(name)
                                         || TextUtils.isEmpty(email)) {
@@ -670,6 +852,7 @@ public class RegisterActivity extends AppCompatActivity {
                                     return;
                                 }
 
+
                                 saveUserProfile(
                                         user.getUid(),
                                         name,
@@ -679,16 +862,26 @@ public class RegisterActivity extends AppCompatActivity {
                                         adminNumber
                                 );
                             }
-                        });
+                        }
+                );
     }
 
-    // --------------------------------------------------
-    // NORMALIZE PHONE NUMBER
-    // --------------------------------------------------
+
+    // =========================================
+    // PHONE NUMBER NORMALIZATION
+    // =========================================
 
     private String normalizePhoneNumber(String input) {
 
-        String phone = input.replaceAll("[\\s()\\-]", "");
+        if (TextUtils.isEmpty(input)) {
+            return null;
+        }
+
+        String phone = input.replaceAll(
+                "[\\s()\\-]",
+                ""
+        );
+
 
         if (phone.startsWith("00")) {
 
@@ -696,19 +889,29 @@ public class RegisterActivity extends AppCompatActivity {
 
         } else if (!phone.startsWith("+")) {
 
-            phone = phone.startsWith("0")
-                    ? "+91" + phone.substring(1)
-                    : "+91" + phone;
+            if (phone.startsWith("0")) {
+
+                phone = "+91" + phone.substring(1);
+
+            } else {
+
+                phone = "+91" + phone;
+            }
         }
 
-        return phone.matches("\\+[1-9][0-9]{7,14}")
-                ? phone
-                : null;
+
+        if (!phone.matches("\\+[1-9][0-9]{7,14}")) {
+
+            return null;
+        }
+
+        return phone;
     }
 
-    // --------------------------------------------------
-    // SAVE USER PROFILE TO FIREBASE
-    // --------------------------------------------------
+
+    // =========================================
+    // SAVE PROFILE TO FIREBASE
+    // =========================================
 
     private void saveUserProfile(
             String uid,
@@ -718,26 +921,39 @@ public class RegisterActivity extends AppCompatActivity {
             String role,
             String adminNumber) {
 
-        Map<String, Object> userData = new HashMap<>();
+
+        Map<String, Object> userData =
+                new HashMap<>();
+
 
         userData.put("name", name);
+
         userData.put("email", email);
+
         userData.put("phone", phone);
+
         userData.put("role", role);
+
 
         if ("Admin".equalsIgnoreCase(role)) {
 
-            userData.put("adminNumber", adminNumber);
+            userData.put(
+                    "adminNumber",
+                    adminNumber
+            );
         }
+
 
         usersRef.child(uid)
                 .setValue(userData)
-                .addOnCompleteListener(this,
+                .addOnCompleteListener(
+                        this,
                         new OnCompleteListener<Void>() {
 
                             @Override
                             public void onComplete(
                                     @NonNull Task<Void> task) {
+
 
                                 if (task.isSuccessful()) {
 
@@ -747,25 +963,29 @@ public class RegisterActivity extends AppCompatActivity {
                                             Toast.LENGTH_SHORT
                                     ).show();
 
+
                                     openDashboard(role);
 
                                 } else {
 
                                     showError(
-                                            "Account authentication succeeded, but the FlowQ profile could not be saved. Check your connection and Firebase permissions."
+                                            "Account was created, but the profile could not be saved. Check your Firebase permissions and connection."
                                     );
                                 }
                             }
-                        });
+                        }
+                );
     }
 
-    // --------------------------------------------------
-    // OPEN DASHBOARD
-    // --------------------------------------------------
+
+    // =========================================
+    // DASHBOARD NAVIGATION
+    // =========================================
 
     private void openDashboard(String role) {
 
         Intent intent;
+
 
         if ("Admin".equalsIgnoreCase(role)) {
 
@@ -782,24 +1002,33 @@ public class RegisterActivity extends AppCompatActivity {
             );
         }
 
+
         startActivity(intent);
+
         finish();
     }
 
-    // --------------------------------------------------
+
+    // =========================================
     // LOADING STATE
-    // --------------------------------------------------
+    // =========================================
 
     private void setRegisterLoading(boolean loading) {
 
         isLoading = loading;
 
+
         btnPrimary.setEnabled(!loading);
+
         btnGoogleSignIn.setEnabled(!loading);
 
+
         rgRole.setEnabled(!loading);
+
         rbUser.setEnabled(!loading);
+
         rbAdmin.setEnabled(!loading);
+
 
         if (loading) {
 
@@ -811,25 +1040,36 @@ public class RegisterActivity extends AppCompatActivity {
         }
     }
 
+
+    // =========================================
+    // DYNAMIC BUTTON TEXT
+    // =========================================
+
     private void updatePrimaryButtonText() {
 
         if ("Admin".equals(selectedRole)) {
 
-            btnPrimary.setText("Create Admin Account");
+            btnPrimary.setText(
+                    "Create Admin Account  →"
+            );
 
         } else {
 
-            btnPrimary.setText("Create Account");
+            btnPrimary.setText(
+                    "Create Account  →"
+            );
         }
     }
 
-    // --------------------------------------------------
-    // ERROR MESSAGE
-    // --------------------------------------------------
+
+    // =========================================
+    // ERROR HANDLING
+    // =========================================
 
     private void showError(String message) {
 
         setRegisterLoading(false);
+
 
         Toast.makeText(
                 RegisterActivity.this,
@@ -837,4 +1077,5 @@ public class RegisterActivity extends AppCompatActivity {
                 Toast.LENGTH_LONG
         ).show();
     }
+
 }

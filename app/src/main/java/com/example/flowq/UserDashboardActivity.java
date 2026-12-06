@@ -1,5 +1,6 @@
 package com.example.flowq;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -173,7 +174,6 @@ public class UserDashboardActivity extends AppCompatActivity {
 
         GradientDrawable badgeBackground = new GradientDrawable();
         badgeBackground.setShape(GradientDrawable.OVAL);
-        badgeBackground.setColor(Color.rgb(239, 68, 68));
 
         notificationBadge.setBackground(badgeBackground);
 
@@ -210,6 +210,16 @@ public class UserDashboardActivity extends AppCompatActivity {
 
     private void setupClickListeners() {
 
+        tvProfileInitial.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(
+                        UserDashboardActivity.this,
+                        ProfileActivity.class
+                );
+                startActivity(intent);
+            }
+        });
         // Notification bell
         btnNotifications.setOnClickListener(new View.OnClickListener() {
             @Override

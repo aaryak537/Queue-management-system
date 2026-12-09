@@ -19,6 +19,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 
+import com.bumptech.glide.Glide;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
@@ -177,18 +179,12 @@ public class EditProfileActivity extends AppCompatActivity {
 
                             originalImageUri = imageUri;
 
-                            try {
-
-                                ivEditProfileImage.setImageURI(
-                                        Uri.parse(imageUri)
-                                );
-
-                            } catch (Exception e) {
-
-                                ivEditProfileImage.setImageResource(
-                                        R.drawable.ic_person
-                                );
-                            }
+                            Glide.with(EditProfileActivity.this)
+                                    .load(imageUri)
+                                    .placeholder(R.drawable.ic_person)
+                                    .error(R.drawable.ic_person)
+                                    .centerCrop()
+                                    .into(ivEditProfileImage);
                         }
                     }
 
@@ -360,19 +356,42 @@ public class EditProfileActivity extends AppCompatActivity {
                 );
     }
 
-    // Update Realtime Database
+    // Upload selected photo first, then save the secure Cloudinary URL.
+    // If no new photo was selected, only the name is updated.
     private void updateDatabase(String updatedName) {
-
-        Map<String, Object> updates = new HashMap<>();
-
-        updates.put("fullName", updatedName);
 
         if (selectedImageUri != null) {
 
-            updates.put(
-                    "profileImageUri",
-                    selectedImageUri.toString()
+            CloudinaryUploader.uploadImage(
+                    EditProfileActivity.this,
+                    selectedImageUri,
+                    new CloudinaryUploader.UploadCallback() {
+
+                        @Override
+                        public void onSuccess(String secureUrl) {
+                            saveProfileData(updatedName, secureUrl);
+                        }
+
+                        @Override
+                        public void onFailure(String message) {
+                            showSaveError(message);
+                        }
+                    }
             );
+
+        } else {
+            saveProfileData(updatedName, null);
+        }
+    }
+
+    // Save only the fields that have changed.
+    private void saveProfileData(String updatedName, String imageUrl) {
+
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("fullName", updatedName);
+
+        if (imageUrl != null && !imageUrl.trim().isEmpty()) {
+            updates.put("profileImageUri", imageUrl);
         }
 
         userRef.updateChildren(updates)
@@ -382,30 +401,24 @@ public class EditProfileActivity extends AppCompatActivity {
                             @Override
                             public void onComplete(Task<Void> task) {
 
-                                if (task.isSuccessful()) {
-
-                                    originalName = updatedName;
-
-                                    if (selectedImageUri != null) {
-
-                                        originalImageUri =
-                                                selectedImageUri.toString();
-                                    }
-
-                                    Toast.makeText(
-                                            EditProfileActivity.this,
-                                            "Profile updated successfully",
-                                            Toast.LENGTH_SHORT
-                                    ).show();
-
-                                    finish();
-
-                                } else {
-
-                                    showSaveError(
-                                            "Unable to save profile details"
-                                    );
+                                if (!task.isSuccessful()) {
+                                    showSaveError("Unable to save profile details");
+                                    return;
                                 }
+
+                                originalName = updatedName;
+
+                                if (imageUrl != null) {
+                                    originalImageUri = imageUrl;
+                                }
+
+                                Toast.makeText(
+                                        EditProfileActivity.this,
+                                        "Profile updated successfully",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+
+                                finish();
                             }
                         }
                 );

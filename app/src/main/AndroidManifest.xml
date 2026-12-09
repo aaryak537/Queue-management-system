@@ -18,7 +18,28 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".ResetPasswordActivity" />
+
+        <activity
+            android:name=".ResetPasswordActivity"
+            android:exported="true">
+
+            <intent-filter android:autoVerify="true">
+
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="https"
+                    android:host="queue-73708.firebaseapp.com"
+                    android:pathPrefix="/__/auth/links" />
+
+            </intent-filter>
+
+        </activity>
+
         <activity android:name=".PhoneAuthActivity" />
         <activity android:name=".ForgotPasswordActivity" />
         <activity android:name=".RegisterActivity" />

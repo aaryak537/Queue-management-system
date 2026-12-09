@@ -14,7 +14,7 @@
         android:layout_height="55dp"
         android:layout_marginStart="2dp"
         android:layout_marginTop="15dp"
-        android:background="@drawable/shape_pastel_blue"
+        android:background="@drawable/bg_notify_dot"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"/>
 

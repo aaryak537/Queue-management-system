@@ -1,12 +1,112 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F8F6FF">
+    android:background="#EDE9FF">
 
-    <!-- SCROLLABLE DASHBOARD -->
+    <!-- ================================= -->
+    <!-- FIXED TOP HEADER                  -->
+    <!-- ================================= -->
+
+    <LinearLayout
+        android:id="@+id/topHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp"
+        android:background="#EDE9FF">
+
+        <!-- PROFILE CIRCLE: PREVIOUS ID -->
+
+        <TextView
+            android:id="@+id/tvProfileInitial"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:gravity="center"
+            android:text="A"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:background="@drawable/bg_badge"
+            android:clickable="true"
+            android:focusable="true"/>
+
+        <!-- CENTER LOGO AND BRAND -->
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/imgFlowQLogo"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
+                android:src="@drawable/logo_app"
+                android:scaleType="fitCenter"
+                android:contentDescription="FlowQ Logo"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="FlowQ"
+                android:textColor="#17136F"
+                android:textSize="23sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Skip the Wait. FlowSmarter."
+                android:textColor="#514A91"
+                android:textSize="10sp"/>
+
+        </LinearLayout>
+
+        <!-- NOTIFICATION: PREVIOUS ID -->
+
+        <FrameLayout
+            android:layout_width="46dp"
+            android:layout_height="46dp">
+
+            <ImageButton
+                android:id="@+id/btnNotifications"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_badge"
+                android:padding="11dp"
+                android:src="@drawable/ic_notification"
+                android:scaleType="fitCenter"
+                android:contentDescription="Notifications"
+                android:clickable="true"
+                android:focusable="true"/>
+
+            <TextView
+                android:id="@+id/tvNotificationDot"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_notify_dot"
+                android:visibility="visible"/>
+
+        </FrameLayout>
+
+    </LinearLayout>
+
+
+    <!-- ================================= -->
+    <!-- SCROLLABLE DASHBOARD CONTENT      -->
+    <!-- ================================= -->
+
     <androidx.core.widget.NestedScrollView
         android:id="@+id/dashboardScroll"
         android:layout_width="match_parent"
@@ -20,158 +120,290 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="18dp">
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="22dp">
 
-            <!-- HEADER -->
+            <!-- WELCOME SECTION -->
+
+            <TextView
+                android:id="@+id/tvWelcome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="👋 Hello Aarya!"
+                android:textColor="#10105F"
+                android:textSize="25sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Your journey, our priority."
+                android:textColor="#514A91"
+                android:textSize="15sp"/>
+
+
+            <!-- ================================= -->
+            <!-- CURRENT QUEUE POSITION CARD       -->
+            <!-- ================================= -->
+
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardCurrentPosition"
+                android:layout_width="match_parent"
+                android:layout_height="210dp"
+                android:layout_marginTop="22dp"
+                app:cardCornerRadius="25dp"
+                app:cardElevation="5dp"
+                app:cardBackgroundColor="#FFFFFF">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_soft_card">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:orientation="vertical"
+                        android:padding="19dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Your Current Position"
+                            android:textColor="#17136F"
+                            android:textSize="16sp"
+                            android:textStyle="bold"/>
+
+                        <TextView
+                            android:id="@+id/tvCurrentPosition"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="A12"
+                            android:textColor="#17136F"
+                            android:textSize="55sp"
+                            android:textStyle="bold"/>
+
+                        <TextView
+                            android:id="@+id/tvQueueCategory"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="in OPD Consultation"
+                            android:textColor="#25205B"
+                            android:textSize="15sp"/>
+
+                        <!-- WAITING TIME -->
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="16dp"
+                            android:background="@drawable/bg_badge">
+
+                            <ImageView
+                                android:layout_width="30dp"
+                                android:layout_height="30dp"
+                                android:src="@drawable/ic_clock"
+                                android:contentDescription="Waiting time"/>
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginStart="9dp">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Est. Waiting Time"
+                                    android:textColor="#514A91"
+                                    android:textSize="11sp"/>
+
+                                <TextView
+                                    android:id="@+id/tvEstimatedWait"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="~ 15 min"
+                                    android:textColor="#17136F"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold"/>
+
+                            </LinearLayout>
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <!-- HOSPITAL ILLUSTRATION -->
+
+                    <ImageView
+                        android:id="@+id/imgQueueIllustration"
+                        android:layout_width="155dp"
+                        android:layout_height="155dp"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="2dp"
+                        android:src="@drawable/bg_hospital"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="Hospital illustration"/>
+
+                </FrameLayout>
+
+            </androidx.cardview.widget.CardView>
+
+
+            <!-- ================================= -->
+            <!-- QUICK ACTIONS                     -->
+            <!-- ================================= -->
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:paddingTop="24dp"
-                android:paddingBottom="24dp"
-                android:background="@drawable/bg_header">
+                android:layout_marginTop="24dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_weight="1"
+                    android:text="Quick Actions"
+                    android:textColor="#17136F"
+                    android:textSize="19sp"
+                    android:textStyle="bold"/>
 
-                    <!-- PROFILE -->
-                    <TextView
-                        android:id="@+id/tvProfileInitial"
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        android:gravity="center"
-                        android:text="A"
-                        android:textColor="#5930C9"
-                        android:textSize="21sp"
-                        android:textStyle="bold"
-                        android:background="@drawable/bg_badge" />
+                <TextView
+                    android:id="@+id/tvViewAllActions"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="View All  →"
+                    android:textColor="#6138D8"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+            </LinearLayout>
+
+
+            <!-- QUICK ACTION ROW 1 -->
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="13dp"
+                android:orientation="horizontal">
+
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/cardViewQueue"
+                    android:layout_width="0dp"
+                    android:layout_height="112dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="7dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="3dp"
+                    app:cardBackgroundColor="#FFFFFF">
 
                     <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="12dp"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/tvWelcome"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Hi, Aarya! 👋"
-                            android:textColor="#FFFFFF"
-                            android:textSize="19sp"
-                            android:textStyle="bold" />
+                        <ImageView
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:src="@drawable/ic_queue"
+                            android:contentDescription="View Queue"/>
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:text="Find. Join. Track."
-                            android:textColor="#E9DFFF"
-                            android:textSize="12sp" />
+                            android:layout_marginTop="7dp"
+                            android:text="View Queue"
+                            android:textColor="#17136F"
+                            android:textSize="14sp"
+                            android:textStyle="bold"/>
 
                     </LinearLayout>
 
-                    <!-- NOTIFICATIONS -->
-                    <ImageButton
-                        android:id="@+id/btnNotifications"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/ic_notification"
-                        android:contentDescription="Notifications" />
+                </androidx.cardview.widget.CardView>
 
-                </LinearLayout>
+
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/cardMyTokens"
+                    android:layout_width="0dp"
+                    android:layout_height="112dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="7dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="3dp"
+                    app:cardBackgroundColor="#FFFFFF">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:src="@drawable/ic_token"
+                            android:contentDescription="My Tokens"/>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="7dp"
+                            android:text="My Tokens"
+                            android:textColor="#17136F"
+                            android:textSize="14sp"
+                            android:textStyle="bold"/>
+
+                    </LinearLayout>
+
+                </androidx.cardview.widget.CardView>
 
             </LinearLayout>
 
-            <!-- MAIN CONTENT -->
+
+            <!-- QUICK ACTION ROW 2 -->
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp">
+                android:layout_marginTop="13dp"
+                android:orientation="horizontal">
 
-                <!-- PROMOTIONAL BANNER -->
                 <androidx.cardview.widget.CardView
-                    android:id="@+id/cardPromo"
-                    android:layout_width="match_parent"
-                    android:layout_height="116dp"
-                    android:layout_marginTop="16dp"
+                    android:id="@+id/cardNotifications"
+                    android:layout_width="0dp"
+                    android:layout_height="112dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="7dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
                     app:cardCornerRadius="20dp"
-                    app:cardElevation="4dp"
-                    app:cardUseCompatPadding="false">
+                    app:cardElevation="3dp"
+                    app:cardBackgroundColor="#FFFFFF">
 
-                    <LinearLayout
+                    <FrameLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:padding="16dp"
-                        android:background="@drawable/bg_soft_card">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Your Queue Journey"
-                                android:textColor="#FFFFFF"
-                                android:textSize="17sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="7dp"
-                                android:text="Faster. Easier. Better."
-                                android:textColor="#F1E9FF"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="9dp"
-                                android:text="Explore FlowQ  →"
-                                android:textColor="#FFFFFF"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                        </LinearLayout>
-
-                    </LinearLayout>
-
-                </androidx.cardview.widget.CardView>
-
-                <!-- QUICK ACTIONS -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:orientation="horizontal">
-
-                    <!-- JOIN QUEUE -->
-                    <androidx.cardview.widget.CardView
-                        android:id="@+id/cardJoinQueue"
-                        android:layout_width="0dp"
-                        android:layout_height="106dp"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="7dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
-                        app:cardBackgroundColor="#EDE3FF"
-                        app:cardCornerRadius="17dp"
-                        app:cardElevation="2dp">
+                        android:layout_height="match_parent">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -179,304 +411,357 @@
                             android:gravity="center"
                             android:orientation="vertical">
 
-                            <TextView
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
-                                android:background="@drawable/ic_join"
-                                android:textSize="27sp" />
+                            <ImageView
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
+                                android:src="@drawable/ic_notification"
+                                android:contentDescription="Notifications"/>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="7dp"
-                                android:text="Join Queue"
-                                android:textColor="#25154B"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                        </LinearLayout>
-
-                    </androidx.cardview.widget.CardView>
-
-                    <!-- NEARBY SHOPS -->
-                    <androidx.cardview.widget.CardView
-                        android:id="@+id/cardNearbyShops"
-                        android:layout_width="0dp"
-                        android:layout_height="106dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="4dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
-                        app:cardBackgroundColor="#DFF5F0"
-                        app:cardCornerRadius="17dp"
-                        app:cardElevation="2dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
-                                android:background="@drawable/ic_shop"
-                                android:textSize="27sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="7dp"
-                                android:text="Nearby Shops"
-                                android:textColor="#183C38"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                        </LinearLayout>
-
-                    </androidx.cardview.widget.CardView>
-
-                    <!-- ANALYTICS -->
-                    <androidx.cardview.widget.CardView
-                        android:id="@+id/cardAnalytics"
-                        android:layout_width="0dp"
-                        android:layout_height="106dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="7dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
-                        app:cardBackgroundColor="#FFE9D8"
-                        app:cardCornerRadius="17dp"
-                        app:cardElevation="2dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
-                                android:background="@drawable/ic_analysis"
-                                android:textSize="27sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="7dp"
-                                android:text="Analytics"
-                                android:textColor="#573015"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                        </LinearLayout>
-
-                    </androidx.cardview.widget.CardView>
-
-                </LinearLayout>
-
-                <!-- ACTIVE QUEUES TITLE -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Active Queues"
-                        android:textColor="#171329"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvSeeAllQueues"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:text="See all →"
-                        android:textColor="#6138D8"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:clickable="true"
-                        android:focusable="true" />
-
-                </LinearLayout>
-
-                <!-- ACTIVE QUEUE CARD -->
-                <androidx.cardview.widget.CardView
-                    android:id="@+id/cardActiveQueue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardBackgroundColor="#FFFFFF"
-                    app:cardCornerRadius="17dp"
-                    app:cardElevation="3dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="13dp">
-
-                        <TextView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:gravity="center"
-                            android:textSize="27sp"
-                            android:background="@drawable/ic_queue" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvActiveShopName"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Tea Trendz"
-                                android:textColor="#201A32"
+                                android:text="Notifications"
+                                android:textColor="#17136F"
                                 android:textSize="14sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvActiveToken"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Token #24 • 12 min wait"
-                                android:textColor="#777187"
-                                android:textSize="12sp" />
-
-                            <ProgressBar
-                                android:id="@+id/progressQueue"
-                                style="?android:attr/progressBarStyleHorizontal"
-                                android:layout_width="match_parent"
-                                android:layout_height="6dp"
-                                android:layout_marginTop="9dp"
-                                android:max="100"
-                                android:progress="35"
-                                android:progressTint="#7045E5"
-                                android:progressBackgroundTint="#EAE4F7" />
+                                android:textStyle="bold"/>
 
                         </LinearLayout>
 
                         <TextView
-                            android:id="@+id/tvQueueStatus"
-                            android:layout_width="40dp"
-                            android:layout_height="30dp"
-                            android:layout_marginStart="8dp"
-                            android:paddingStart="9dp"
-                            android:paddingEnd="9dp"
-                            android:paddingTop="5dp"
-                            android:paddingBottom="5dp"
-
-                            android:textColor="#16865C"
+                            android:id="@+id/tvNotificationCount"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="top|end"
+                            android:layout_margin="15dp"
+                            android:gravity="center"
+                            android:text="3"
+                            android:textColor="#FFFFFF"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            android:background="@drawable/ic_live" />
+                            android:background="@drawable/bg_notify_dot"/>
 
-                    </LinearLayout>
+                    </FrameLayout>
 
                 </androidx.cardview.widget.CardView>
 
-                <!-- PREMIUM CARD -->
+
                 <androidx.cardview.widget.CardView
-                    android:id="@+id/cardPremium"
-                    android:layout_width="match_parent"
-                    android:layout_height="82dp"
-                    android:layout_marginTop="17dp"
-                    app:cardCornerRadius="18dp"
+                    android:id="@+id/cardProfile"
+                    android:layout_width="0dp"
+                    android:layout_height="112dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="7dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardCornerRadius="20dp"
                     app:cardElevation="3dp"
-                    app:cardUseCompatPadding="false">
+                    app:cardBackgroundColor="#FFFFFF">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:gravity="center_vertical"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:orientation="horizontal"
-                        android:background="#C5A028">
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:src="@drawable/ic_person"
+                            android:contentDescription="Profile"/>
 
                         <TextView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:gravity="center"
-                            android:background="@drawable/ic_premium"
-                            android:textSize="27sp" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="10dp"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Premium User"
-                                android:textColor="#080808"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
-                                android:text="Enjoy exclusive features!"
-                                android:textColor="#080808"
-                                android:textSize="11sp" />
-
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/btnGoPro"
                             android:layout_width="wrap_content"
-                            android:layout_height="38dp"
-                            android:gravity="center"
-                            android:paddingStart="15dp"
-                            android:paddingEnd="15dp"
-                            android:text="Go Pro"
-                            android:textColor="#080808"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:background="@drawable/bg_primary_button" />
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="7dp"
+                            android:text="Profile"
+                            android:textColor="#17136F"
+                            android:textSize="14sp"
+                            android:textStyle="bold"/>
 
                     </LinearLayout>
 
                 </androidx.cardview.widget.CardView>
 
             </LinearLayout>
+
+
+            <!-- ================================= -->
+            <!-- QUEUE OVERVIEW                    -->
+            <!-- ================================= -->
+
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardQueueOverview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="4dp"
+                app:cardBackgroundColor="#FFFFFF">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <!-- TITLE AND FILTER -->
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="25dp"
+                            android:layout_height="25dp"
+                            android:src="@drawable/ic_analysis"
+                            android:contentDescription="Queue analytics"/>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="9dp"
+                            android:text="Queue Overview"
+                            android:textColor="#17136F"
+                            android:textSize="17sp"
+                            android:textStyle="bold"/>
+
+                        <Spinner
+                            android:id="@+id/spinnerQueueFilter"
+                            android:layout_width="95dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_badge"
+                            android:paddingStart="7dp"
+                            android:paddingEnd="7dp"/>
+
+                    </LinearLayout>
+
+
+                    <!-- STATISTICS -->
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:orientation="horizontal">
+
+                        <!-- TOTAL -->
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:src="@drawable/ic_queue"
+                                android:contentDescription="Total queue"/>
+
+                            <TextView
+                                android:id="@+id/tvTotalQueue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:text="248"
+                                android:textColor="#17136F"
+                                android:textSize="23sp"
+                                android:textStyle="bold"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Total Queue"
+                                android:textColor="#625C91"
+                                android:textSize="11sp"/>
+
+                        </LinearLayout>
+
+
+                        <!-- COMPLETED -->
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="95dp"
+                            android:background="#DED8F4"/>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:src="@drawable/ic_completed"
+                                android:contentDescription="Completed"/>
+
+                            <TextView
+                                android:id="@+id/tvCompletedQueue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:text="86"
+                                android:textColor="#17136F"
+                                android:textSize="23sp"
+                                android:textStyle="bold"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Completed"
+                                android:textColor="#625C91"
+                                android:textSize="11sp"/>
+
+                        </LinearLayout>
+
+
+                        <!-- IN PROGRESS -->
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="95dp"
+                            android:background="#DED8F4"/>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:src="@drawable/ic_waiting"
+                                android:contentDescription="In progress"/>
+
+                            <TextView
+                                android:id="@+id/tvInProgressQueue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:text="162"
+                                android:textColor="#17136F"
+                                android:textSize="23sp"
+                                android:textStyle="bold"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="In Progress"
+                                android:textColor="#625C91"
+                                android:textSize="11sp"/>
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </androidx.cardview.widget.CardView>
+
+
+            <!-- EXTRA BOTTOM CONTENT -->
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Discover More"
+                android:textColor="#17136F"
+                android:textSize="18sp"
+                android:textStyle="bold"/>
+
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardNearbyShops"
+                android:layout_width="match_parent"
+                android:layout_height="85dp"
+                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="3dp"
+                app:cardBackgroundColor="#FFFFFF">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:padding="15dp"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="43dp"
+                        android:layout_height="43dp"
+                        android:src="@drawable/ic_shop"
+                        android:contentDescription="Nearby shops"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Nearby Shops &amp; Stalls"
+                            android:textColor="#17136F"
+                            android:textSize="14sp"
+                            android:textStyle="bold"/>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Explore places around you"
+                            android:textColor="#77718F"
+                            android:textSize="11sp"/>
+
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:src="@drawable/ic_arrow_forward"
+                        android:contentDescription="Open"/>
+
+                </LinearLayout>
+
+            </androidx.cardview.widget.CardView>
 
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
 
-    <!-- FIXED BOTTOM NAVIGATION -->
+
+    <!-- ================================= -->
+    <!-- FIXED BOTTOM NAVIGATION           -->
+    <!-- ================================= -->
+
     <LinearLayout
         android:id="@+id/bottomNavigation"
         android:layout_width="match_parent"
-        android:layout_height="66dp"
+        android:layout_height="72dp"
         android:orientation="horizontal"
         android:gravity="center"
-        android:background="#FFFFFF"
-        android:elevation="12dp"
         android:paddingStart="5dp"
-        android:paddingEnd="5dp">
+        android:paddingEnd="5dp"
+        android:background="#FFFFFF"
+        android:elevation="12dp">
 
         <!-- HOME -->
+
         <LinearLayout
             android:id="@+id/navHome"
             android:layout_width="0dp"
@@ -485,27 +770,28 @@
             android:gravity="center"
             android:orientation="vertical"
             android:clickable="true"
-            android:focusable="true">
+            android:focusable="true"
+            android:background="@drawable/bg_nav_selected">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⌂"
-                android:textColor="#6338D8"
-                android:textSize="27sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:src="@drawable/ic_home"
+                android:contentDescription="Home"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Home"
-                android:textColor="#6338D8"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"/>
 
         </LinearLayout>
 
-        <!-- QUEUES -->
+
+        <!-- QUEUE -->
+
         <LinearLayout
             android:id="@+id/navQueues"
             android:layout_width="0dp"
@@ -516,50 +802,70 @@
             android:clickable="true"
             android:focusable="true">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="▣"
-                android:textColor="#777187"
-                android:textSize="22sp" />
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:src="@drawable/ic_queue"
+                android:contentDescription="Queue"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Queues"
-                android:textColor="#777187"
-                android:textSize="10sp" />
+                android:text="Queue"
+                android:textColor="#514A91"
+                android:textSize="11sp"/>
 
         </LinearLayout>
+
 
         <!-- NOTIFICATIONS -->
-        <LinearLayout
-            android:id="@+id/navNotifications"
+
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:clickable="true"
-            android:focusable="true">
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/navNotifications"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:src="@drawable/ic_notification"
+                    android:contentDescription="Notifications"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Notifications"
+                    android:textColor="#514A91"
+                    android:textSize="10sp"/>
+
+            </LinearLayout>
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="♧"
-                android:textColor="#777187"
-                android:textSize="23sp" />
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="9dp"
+                android:layout_marginEnd="13dp"
+                android:gravity="center"
+                android:text="3"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:background="@drawable/bg_notify_dot"/>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Notifications"
-                android:textColor="#777187"
-                android:textSize="10sp" />
+        </FrameLayout>
 
-        </LinearLayout>
 
         <!-- PROFILE -->
+
         <LinearLayout
             android:id="@+id/navProfile"
             android:layout_width="0dp"
@@ -570,19 +876,18 @@
             android:clickable="true"
             android:focusable="true">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="♙"
-                android:textColor="#777187"
-                android:textSize="23sp" />
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:src="@drawable/ic_person"
+                android:contentDescription="Profile"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Profile"
-                android:textColor="#777187"
-                android:textSize="10sp" />
+                android:textColor="#514A91"
+                android:textSize="11sp"/>
 
         </LinearLayout>
 

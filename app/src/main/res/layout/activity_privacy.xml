@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_flowq"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Top Bar -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="55dp">
+
+            <ImageView
+                android:id="@+id/btnBack"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_centerVertical="true"
+                android:padding="10dp"
+                android:src="@drawable/ic_arrow_back"
+                android:contentDescription="Back"
+                android:background="?attr/selectableItemBackgroundBorderless"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:text="Privacy Policy"
+                android:textColor="#17145D"
+                android:textSize="20sp"
+                android:textStyle="bold"/>
+
+        </RelativeLayout>
+
+        <!-- Privacy Header Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="24dp"
+            android:layout_marginTop="15dp"
+            android:background="@drawable/bg_glass_card">
+
+            <FrameLayout
+                android:layout_width="82dp"
+                android:layout_height="82dp"
+                android:background="@drawable/bg_chip"
+                android:padding="3dp">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/logo_app"
+                    android:scaleType="centerInside"
+                    android:contentDescription="Privacy protection"/>
+
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="17dp"
+                android:text="Your Privacy Matters"
+                android:textColor="#17145D"
+                android:textSize="22sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
+                android:gravity="center"
+                android:text="We value your trust. Learn how FlowQ collects, uses and protects your information."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="15dp"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="7dp"
+                android:background="@drawable/bg_role_selected"
+                android:text="YOUR DATA • YOUR PRIVACY"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"/>
+
+        </LinearLayout>
+
+        <!-- Last Updated -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="14dp"
+            android:text="Last Updated: December 2026"
+            android:textColor="#7772A8"
+            android:textSize="12sp"/>
+
+        <!-- Introduction -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Welcome to FlowQ"
+                android:textColor="#17145D"
+                android:textSize="17sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
+                android:text="This Privacy Policy explains how FlowQ handles information when you use our queue management application. By using FlowQ, you acknowledge this policy."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 1 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="01  |  Information We Collect"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Depending on the features you use, FlowQ may collect:\n\n• Name and email address.\n\n• Phone number, if provided during registration.\n\n• Account and authentication information.\n\n• Queue tokens and booking details.\n\n• Profile information and preferences."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 2 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="02  |  How We Use Your Information"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Your information may be used to:\n\n• Create and manage user accounts.\n\n• Provide queue joining and token management.\n\n• Display estimated waiting times.\n\n• Send queue-related notifications.\n\n• Improve application performance and user experience."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 3 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="03  |  Data Storage &amp; Security"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="FlowQ uses Firebase services for account authentication and database management. We take reasonable measures to protect stored information against unauthorized access, misuse or disclosure. However, no online system can guarantee absolute security."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 4 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="04  |  Notifications"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="FlowQ may use notifications to inform users about token status, queue progress and important updates. You can enable or disable notification preferences through your profile settings."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 5 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="05  |  Information Sharing"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="We do not intend to sell personal information. Information may be processed by service providers such as Firebase to operate the application, or disclosed where required by applicable law. Relevant queue information may be visible to authorized administrators."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 6 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="06  |  User Rights"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Users may request to:\n\n• Access their personal information.\n\n• Correct inaccurate profile details.\n\n• Update their account information.\n\n• Request deletion of their account and associated data, subject to applicable requirements."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 7 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="07  |  Third-Party Services"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="FlowQ may rely on third-party services, including Firebase, for authentication, data storage and application functionality. Such services may process information according to their respective privacy policies."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 8 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="08  |  Policy Updates"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="This Privacy Policy may be updated from time to time. Any revised version will be made available within the application along with its updated date."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Privacy Message Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="22dp"
+            android:layout_marginTop="5dp"
+            android:background="@drawable/bg_glass_card">
+
+            <ImageView
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:src="@drawable/ic_completed"
+                android:scaleType="centerInside"
+                android:contentDescription="Privacy information"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Your Data, Our Responsibility"
+                android:textColor="#17145D"
+                android:textSize="17sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="Thank you for trusting FlowQ. We aim to make your queue experience simple, smart and secure."
+                android:textColor="#625E91"
+                android:textSize="13sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

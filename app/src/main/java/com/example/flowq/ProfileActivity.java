@@ -3,330 +3,594 @@ package com.example.flowq;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.View;
+import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.bumptech.glide.Glide;
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.Task;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
+
 import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
-
-import java.util.HashMap;
-import java.util.Map;
+import com.google.firebase.database.ValueEventListener;
 
 public class ProfileActivity extends AppCompatActivity {
 
-    private ImageView ivProfileImage, btnBack, btnEditProfile, btnChangePhoto;
-    private TextView tvProfileName, tvProfileEmail, tvEditDetails, btnLogout;
-    private LinearLayout rowMyTokens, rowNotificationSettings, rowAppSettings,
-            rowHelpSupport, rowAboutFlowQ;
+    // Views
+    private ImageView btnBack, btnEditProfile;
+    private ImageView ivProfileImage, btnChangePhoto;
 
-    private FirebaseAuth auth;
-    private DatabaseReference userRef;
+    private TextView tvProfileName, tvProfileEmail;
+    private TextView tvEditDetails, btnLogout;
+
+    private View rowMyTokens;
+    private View rowTerms, rowPrivacy, rowAboutFlowQ;
+
+    private Switch switchNotifications;
+
+    // Firebase
+    private FirebaseAuth mAuth;
     private FirebaseUser currentUser;
+    private DatabaseReference userRef;
 
-    private Uri selectedImageUri;
+    // Image picker
+    private ActivityResultLauncher<String[]> imagePicker;
 
-    // Opens the Android photo picker. The selected image is previewed immediately.
-    private final ActivityResultLauncher<String> imagePicker =
-            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
-                if (uri != null) {
-                    selectedImageUri = uri;
-                    Glide.with(this)
-                            .load(uri)
-                            .placeholder(R.drawable.ic_person)
-                            .error(R.drawable.ic_person)
-                            .centerCrop()
-                            .into(ivProfileImage);
-
-
-                    Toast.makeText(this,
-                            "Photo selected. Upload it to Cloudinary to save it to your account.",
-                            Toast.LENGTH_LONG).show();
-                }
-            });
+    private String userName = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_profile);
 
-        auth = FirebaseAuth.getInstance();
-        currentUser = auth.getCurrentUser();
+        initializeViews();
 
-        bindViews();
-        setClickListeners();
-
-        if (currentUser == null) {
-            goToLogin();
+        if (!initializeFirebase()) {
             return;
         }
 
-        userRef = FirebaseDatabase.getInstance()
-                .getReference()
-                .child(currentUser.getUid());
+        initializeImagePicker();
 
-        loadProfile();
+        loadUserProfile();
+
+        setupClickListeners();
     }
 
-    private void bindViews() {
+    // Initialize XML views
+    private void initializeViews() {
+
         btnBack = findViewById(R.id.btnBack);
         btnEditProfile = findViewById(R.id.btnEditProfile);
-        btnChangePhoto = findViewById(R.id.btnChangePhoto);
 
         ivProfileImage = findViewById(R.id.ivProfileImage);
+        btnChangePhoto = findViewById(R.id.btnChangePhoto);
+
         tvProfileName = findViewById(R.id.tvProfileName);
         tvProfileEmail = findViewById(R.id.tvProfileEmail);
         tvEditDetails = findViewById(R.id.tvEditDetails);
+
         btnLogout = findViewById(R.id.btnLogout);
 
         rowMyTokens = findViewById(R.id.rowMyTokens);
-        rowNotificationSettings = findViewById(R.id.rowNotificationSettings);
-        rowAppSettings = findViewById(R.id.rowAppSettings);
-        rowHelpSupport = findViewById(R.id.rowHelpSupport);
+        rowTerms = findViewById(R.id.rowTerms);
+        rowPrivacy = findViewById(R.id.rowPrivacy);
         rowAboutFlowQ = findViewById(R.id.rowAboutFlowQ);
+
+        switchNotifications = findViewById(R.id.switchNotifications);
     }
 
-    private void setClickListeners() {
-        btnBack.setOnClickListener(v -> finish());
+    // Initialize Firebase
+    private boolean initializeFirebase() {
 
-        btnEditProfile.setOnClickListener(v -> showEditProfileDialog());
-        tvEditDetails.setOnClickListener(v -> showEditProfileDialog());
+        mAuth = FirebaseAuth.getInstance();
+        currentUser = mAuth.getCurrentUser();
 
-        btnChangePhoto.setOnClickListener(v -> imagePicker.launch("image/*"));
-        ivProfileImage.setOnClickListener(v -> imagePicker.launch("image/*"));
+        userRef = FirebaseDatabase.getInstance()
+                .getReference("Users")
+                .child(currentUser.getUid());
 
-        rowMyTokens.setOnClickListener(v ->
-                showNotConnectedMessage("My Tokens"));
-
-        rowNotificationSettings.setOnClickListener(v ->
-                showNotConnectedMessage("Notification Settings"));
-
-        rowAppSettings.setOnClickListener(v ->
-                showNotConnectedMessage("App Settings"));
-
-        rowHelpSupport.setOnClickListener(v -> openHelpSupport());
-        rowAboutFlowQ.setOnClickListener(v -> showAboutDialog());
-
-        btnLogout.setOnClickListener(v -> confirmLogout());
+        return true;
     }
 
-    private void loadProfile() {
-        // Show Firebase Authentication values first, so the screen is not blank
-        // while the Realtime Database request is running.
-        if (currentUser.getDisplayName() != null
-                && !currentUser.getDisplayName().trim().isEmpty()) {
-            tvProfileName.setText(currentUser.getDisplayName());
-        } else {
-            tvProfileName.setText("FlowQ User");
-        }
+    // Load logged-in user's profile
+    private void loadUserProfile() {
 
-        if (currentUser.getEmail() != null) {
-            tvProfileEmail.setText(currentUser.getEmail());
-        }
-
-        if (currentUser.getPhotoUrl() != null) {
-            loadProfileImage(currentUser.getPhotoUrl().toString());
-        }
-
-        userRef.get().addOnSuccessListener(snapshot -> {
-            if (!snapshot.exists()) {
-                return;
-            }
-
-            // Supports common profile-name keys used in Firebase projects.
-            String name = firstNonEmpty(
-                    snapshot.child("name").getValue(String.class),
-                    snapshot.child("fullName").getValue(String.class),
-                    snapshot.child("displayName").getValue(String.class)
-            );
-
-            String email = snapshot.child("email").getValue(String.class);
-
-            // Supports common photo URL keys. Store a Cloudinary secure_url here.
-            String photoUrl = firstNonEmpty(
-                    snapshot.child("photoUrl").getValue(String.class),
-                    snapshot.child("profileImage").getValue(String.class),
-                    snapshot.child("profileImageUrl").getValue(String.class)
-            );
-
-            if (name != null) {
-                tvProfileName.setText(name);
-            }
-
-            if (email != null && !email.trim().isEmpty()) {
-                tvProfileEmail.setText(email);
-            }
-
-            if (photoUrl != null) {
-                loadProfileImage(photoUrl);
-            }
-        }).addOnFailureListener(error ->
-                Toast.makeText(this,
-                        "Could not load profile: " + error.getMessage(),
-                        Toast.LENGTH_LONG).show());
-    }
-
-    private String firstNonEmpty(String... values) {
-        for (String value : values) {
-            if (value != null && !value.trim().isEmpty()) {
-                return value.trim();
-            }
-        }
-        return null;
-    }
-
-    private void loadProfileImage(String imageUrl) {
-        Glide.with(this)
-                .load(imageUrl)
-                .placeholder(R.drawable.ic_person)
-                .error(R.drawable.ic_person)
-                .centerCrop()
-                .into(ivProfileImage);
-    }
-
-    private void showEditProfileDialog() {
-        EditText nameInput = new EditText(this);
-        nameInput.setSingleLine(true);
-        nameInput.setHint("Enter your name");
-        nameInput.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        nameInput.setText(tvProfileName.getText().toString());
-        nameInput.setSelection(nameInput.getText().length());
-
-        int padding = (int) (20 * getResources().getDisplayMetrics().density);
-        nameInput.setPadding(padding, padding, padding, padding);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Edit profile")
-                .setMessage("Update your display name")
-                .setView(nameInput)
-                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
-                .setPositiveButton("Save", (dialog, which) -> {
-                    String newName = nameInput.getText().toString().trim();
-
-                    if (newName.isEmpty()) {
-                        Toast.makeText(this, "Name cannot be empty",
-                                Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-
-                    saveProfileName(newName);
-                })
-                .show();
-    }
-
-    private void saveProfileName(String newName) {
-        Map<String, Object> updates = new HashMap<>();
-        updates.put("name", newName);
-        updates.put("fullName", newName);
-
-        userRef.updateChildren(updates)
-                .addOnSuccessListener(unused -> {
-                    tvProfileName.setText(newName);
-
-                    UserProfileChangeRequest request =
-                            new UserProfileChangeRequest.Builder()
-                                    .setDisplayName(newName)
-                                    .build();
-
-                    currentUser.updateProfile(request)
-                            .addOnFailureListener(error ->
-                                    Toast.makeText(this,
-                                            "Name saved in database, but authentication profile "
-                                                    + "could not be updated.",
-                                            Toast.LENGTH_LONG).show());
-
-                    Toast.makeText(this, "Profile updated",
-                            Toast.LENGTH_SHORT).show();
-                })
-                .addOnFailureListener(error ->
-                        Toast.makeText(this,
-                                "Could not update profile: " + error.getMessage(),
-                                Toast.LENGTH_LONG).show());
-    }
-
-    /*
-     * Call this after your Cloudinary upload succeeds.
-     * Pass the HTTPS secure_url returned by Cloudinary, not the local Uri.
-     */
-    private void saveProfilePhotoUrl(String cloudinarySecureUrl) {
-        if (cloudinarySecureUrl == null || cloudinarySecureUrl.trim().isEmpty()) {
-            Toast.makeText(this, "Invalid profile photo URL",
-                    Toast.LENGTH_SHORT).show();
+        if (currentUser == null || userRef == null) {
             return;
         }
 
-        userRef.child("photoUrl").setValue(cloudinarySecureUrl)
-                .addOnSuccessListener(unused -> {
-                    loadProfileImage(cloudinarySecureUrl);
-                    Toast.makeText(this, "Profile photo saved",
-                            Toast.LENGTH_SHORT).show();
-                })
-                .addOnFailureListener(error ->
-                        Toast.makeText(this,
-                                "Could not save photo: " + error.getMessage(),
-                                Toast.LENGTH_LONG).show());
-    }
+        // Display email from Firebase Authentication
+        String authEmail = currentUser.getEmail();
 
-    private void confirmLogout() {
-        new AlertDialog.Builder(this)
-                .setTitle("Logout")
-                .setMessage("Are you sure you want to logout from FlowQ?")
-                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
-                .setPositiveButton("Logout", (dialog, which) -> {
-                    auth.signOut();
-                    goToLogin();
-                })
-                .show();
-    }
-
-    private void goToLogin() {
-        // Change LoginActivity.class if your login screen has a different class name.
-        Intent intent = new Intent(this, LoginActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
-    }
-
-    private void openHelpSupport() {
-        Intent emailIntent = new Intent(Intent.ACTION_SENDTO);
-        emailIntent.setData(Uri.parse("mailto:"));
-        emailIntent.putExtra(Intent.EXTRA_SUBJECT, "FlowQ Help & Support");
-
-        try {
-            startActivity(Intent.createChooser(emailIntent, "Contact support"));
-        } catch (Exception e) {
-            Toast.makeText(this, "No email app found",
-                    Toast.LENGTH_SHORT).show();
+        if (authEmail != null) {
+            tvProfileEmail.setText(authEmail);
         }
+
+        // Display name from Firebase Authentication
+        String authName = currentUser.getDisplayName();
+
+        if (authName != null && !authName.isEmpty()) {
+            userName = authName;
+            tvProfileName.setText(authName);
+        }
+
+        // Load additional profile details from Realtime Database
+        userRef.addListenerForSingleValueEvent(
+                new ValueEventListener() {
+
+                    @Override
+                    public void onDataChange(DataSnapshot snapshot) {
+
+                        if (!snapshot.exists()) {
+
+                            attachNotificationListener(true);
+                            return;
+                        }
+
+                        String name = snapshot.child("fullName")
+                                .getValue(String.class);
+
+                        String email = snapshot.child("email")
+                                .getValue(String.class);
+
+                        Boolean notifications = snapshot.child(
+                                "notificationsEnabled"
+                        ).getValue(Boolean.class);
+
+                        String imageUri = snapshot.child(
+                                "profileImageUri"
+                        ).getValue(String.class);
+
+                        // Profile name
+                        if (name != null && !name.trim().isEmpty()) {
+
+                            userName = name;
+                            tvProfileName.setText(name);
+                        }
+
+                        // Profile email
+                        if (email != null && !email.trim().isEmpty()) {
+                            tvProfileEmail.setText(email);
+                        }
+
+                        // Profile image
+                        if (imageUri != null && !imageUri.isEmpty()) {
+
+                            try {
+
+                                ivProfileImage.setImageURI(
+                                        Uri.parse(imageUri)
+                                );
+
+                            } catch (Exception e) {
+
+                                ivProfileImage.setImageResource(
+                                        R.drawable.ic_person
+                                );
+                            }
+                        }
+
+                        // Notifications
+                        attachNotificationListener(
+                                notifications == null || notifications
+                        );
+                    }
+
+                    @Override
+                    public void onCancelled(DatabaseError error) {
+
+                        Toast.makeText(
+                                ProfileActivity.this,
+                                "Unable to load profile",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                }
+        );
     }
 
-    private void showAboutDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("About FlowQ")
-                .setMessage("FlowQ helps users join queues, track tokens and "
-                        + "manage waiting time more conveniently.")
-                .setPositiveButton("OK", (dialog, which) -> dialog.dismiss())
-                .show();
+    // Notification ON/OFF functionality
+    private void attachNotificationListener(boolean enabled) {
+
+        switchNotifications.setOnCheckedChangeListener(null);
+
+        switchNotifications.setChecked(enabled);
+
+        switchNotifications.setOnCheckedChangeListener(
+                new CompoundButton.OnCheckedChangeListener() {
+
+                    @Override
+                    public void onCheckedChanged(
+                            CompoundButton buttonView,
+                            boolean isChecked) {
+
+                        if (userRef == null) {
+                            return;
+                        }
+
+                        userRef.child("notificationsEnabled")
+                                .setValue(isChecked)
+                                .addOnFailureListener(
+                                        new OnFailureListener() {
+
+                                            @Override
+                                            public void onFailure(
+                                                    Exception e) {
+
+                                                Toast.makeText(
+                                                        ProfileActivity.this,
+                                                        "Unable to update notification settings",
+                                                        Toast.LENGTH_SHORT
+                                                ).show();
+                                            }
+                                        }
+                                );
+                    }
+                }
+        );
     }
 
-    private void showNotConnectedMessage(String feature) {
-        Toast.makeText(this,
-                feature + " screen needs to be connected to its Activity.",
-                Toast.LENGTH_SHORT).show();
+    // Initialize gallery image picker
+    private void initializeImagePicker() {
+
+        imagePicker = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(),
+
+                new ActivityResultCallback<Uri>() {
+
+                    @Override
+                    public void onActivityResult(Uri uri) {
+
+                        if (uri == null) {
+                            return;
+                        }
+
+                        try {
+
+                            getContentResolver()
+                                    .takePersistableUriPermission(
+                                            uri,
+                                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    );
+
+                        } catch (Exception e) {
+                            // Continue with the selected image.
+                        }
+
+                        ivProfileImage.setImageURI(uri);
+
+                        saveProfileImage(uri.toString());
+                    }
+                }
+        );
+    }
+
+    // Open gallery
+    private void openGallery() {
+
+        imagePicker.launch(new String[]{"image/*"});
+    }
+
+    // Save profile image URI
+    private void saveProfileImage(String imageUri) {
+
+        if (userRef == null) {
+            return;
+        }
+
+        userRef.child("profileImageUri")
+                .setValue(imageUri)
+                .addOnCompleteListener(
+                        new OnCompleteListener<Void>() {
+
+                            @Override
+                            public void onComplete(Task<Void> task) {
+
+                                if (task.isSuccessful()) {
+
+                                    Toast.makeText(
+                                            ProfileActivity.this,
+                                            "Profile picture updated",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+
+                                } else {
+
+                                    Toast.makeText(
+                                            ProfileActivity.this,
+                                            "Unable to save profile picture",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                }
+                            }
+                        }
+                );
+    }
+
+    // Setup all click listeners
+    private void setupClickListeners() {
+
+        // Back button
+        btnBack.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+
+        // Edit profile icon
+        btnEditProfile.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                showEditProfileDialog();
+            }
+        });
+
+        // Edit profile text
+        tvEditDetails.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                showEditProfileDialog();
+            }
+        });
+
+        // Change profile picture
+        btnChangePhoto.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                openGallery();
+            }
+        });
+
+        // My Tokens
+        rowMyTokens.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                openMyTokens();
+            }
+        });
+
+        // Terms and Conditions
+        rowTerms.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                showTermsAndConditions();
+            }
+        });
+
+        // Privacy Policy
+        rowPrivacy.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                showPrivacyPolicy();
+            }
+        });
+
+        // About FlowQ
+        rowAboutFlowQ.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                showAboutFlowQ();
+            }
+        });
+
+        // Separate Logout screen
+        btnLogout.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                openLogoutScreen();
+            }
+        });
+    }
+
+    // Edit profile dialog
+    private void showEditProfileDialog() {
+
+        EditText etName = new EditText(this);
+
+        etName.setHint("Enter your full name");
+        etName.setSingleLine(true);
+        etName.setText(userName);
+
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(50, 20, 50, 10);
+
+        layout.addView(etName);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Edit Profile")
+                .setMessage("Update your profile name")
+                .setView(layout)
+                .setPositiveButton("Save", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.setOnShowListener(
+                new android.content.DialogInterface.OnShowListener() {
+
+                    @Override
+                    public void onShow(
+                            android.content.DialogInterface dialogInterface) {
+
+                        dialog.getButton(
+                                AlertDialog.BUTTON_POSITIVE
+                        ).setOnClickListener(new View.OnClickListener() {
+
+                            @Override
+                            public void onClick(View v) {
+
+                                String updatedName = etName.getText()
+                                        .toString().trim();
+
+                                if (updatedName.isEmpty()) {
+
+                                    etName.setError(
+                                            "Please enter your name"
+                                    );
+
+                                    return;
+                                }
+
+                                updateProfileName(updatedName);
+
+                                dialog.dismiss();
+                            }
+                        });
+                    }
+                }
+        );
+
+        dialog.show();
+    }
+
+    // Update name in Firebase Authentication and Realtime Database
+    private void updateProfileName(String updatedName) {
+
+        if (currentUser == null || userRef == null) {
+            return;
+        }
+
+        UserProfileChangeRequest profileUpdates =
+                new UserProfileChangeRequest.Builder()
+                        .setDisplayName(updatedName)
+                        .build();
+
+        currentUser.updateProfile(profileUpdates)
+                .addOnCompleteListener(
+                        new OnCompleteListener<Void>() {
+
+                            @Override
+                            public void onComplete(Task<Void> task) {
+
+                                if (!task.isSuccessful()) {
+
+                                    Toast.makeText(
+                                            ProfileActivity.this,
+                                            "Unable to update profile",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+
+                                    return;
+                                }
+
+                                userRef.child("fullName")
+                                        .setValue(updatedName)
+                                        .addOnCompleteListener(
+                                                new OnCompleteListener<Void>() {
+
+                                                    @Override
+                                                    public void onComplete(
+                                                            Task<Void> dbTask) {
+
+                                                        if (dbTask.isSuccessful()) {
+
+                                                            userName = updatedName;
+
+                                                            tvProfileName.setText(
+                                                                    updatedName
+                                                            );
+
+                                                            Toast.makeText(
+                                                                    ProfileActivity.this,
+                                                                    "Profile updated successfully",
+                                                                    Toast.LENGTH_SHORT
+                                                            ).show();
+
+                                                        } else {
+
+                                                            Toast.makeText(
+                                                                    ProfileActivity.this,
+                                                                    "Unable to save profile",
+                                                                    Toast.LENGTH_SHORT
+                                                            ).show();
+                                                        }
+                                                    }
+                                                }
+                                        );
+                            }
+                        }
+                );
+    }
+
+    // Open My Tokens screen
+    private void openMyTokens() {
+
+       // Intent intent = new Intent(
+       //         ProfileActivity.this,
+      //          MyTokensActivity.class
+      //  );
+      //  startActivity(intent);
+    }
+
+    // Open Terms and Conditions
+    private void showTermsAndConditions() {
+
+        Intent intent = new Intent(
+                ProfileActivity.this,
+                TermsActivity.class
+        );
+
+        startActivity(intent);
+    }
+
+    // Open Privacy Policy
+    private void showPrivacyPolicy() {
+
+        Intent intent = new Intent(
+                ProfileActivity.this,
+                PrivacyActivity.class
+        );
+
+        startActivity(intent);
+    }
+
+    // Open About FlowQ
+    private void showAboutFlowQ() {
+
+        Intent intent = new Intent(
+                ProfileActivity.this,
+                AboutActivity.class
+        );
+        startActivity(intent);
+    }
+
+    // Open separate Logout screen
+    private void openLogoutScreen() {
+
+        Intent intent = new Intent(
+                ProfileActivity.this,
+                LogoutActivity.class
+        );
+        startActivity(intent);
     }
 }

@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_flowq"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Top Bar -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="55dp">
+
+            <ImageView
+                android:id="@+id/btnBack"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_centerVertical="true"
+                android:padding="10dp"
+                android:src="@drawable/ic_arrow_back"
+                android:contentDescription="Back"
+                android:background="?attr/selectableItemBackgroundBorderless"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:text="Terms &amp; Conditions"
+                android:textColor="#17145D"
+                android:textSize="19sp"
+                android:textStyle="bold"/>
+
+        </RelativeLayout>
+
+        <!-- Header Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="24dp"
+            android:layout_marginTop="15dp"
+            android:background="@drawable/bg_glass_card">
+
+            <FrameLayout
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:background="@drawable/bg_chip"
+                android:padding="3dp">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/logo_app"
+                    android:scaleType="centerInside"
+                    android:contentDescription="Terms document"/>
+
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="Terms of Service"
+                android:textColor="#17145D"
+                android:textSize="23sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
+                android:gravity="center"
+                android:text="Please read these terms carefully before using FlowQ."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="4dp"/>
+
+        </LinearLayout>
+
+        <!-- Last Updated -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="14dp"
+            android:text="Last Updated: December 2026"
+            android:textColor="#7772A8"
+            android:textSize="12sp"/>
+
+        <!-- Section 1 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="01  |  Acceptance of Terms"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="By accessing or using FlowQ, you agree to follow these Terms and Conditions. If you do not agree, please discontinue using the application."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 2 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="02  |  User Account"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="• Users must provide accurate information during registration.\n\n• Keep your login credentials secure.\n\n• You are responsible for activities performed through your account.\n\n• Do not misuse another user's account."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 3 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="03  |  Queue Management"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="• Queue tokens are subject to availability.\n\n• Users should follow their assigned token sequence.\n\n• Estimated waiting times may change depending on queue activity.\n\n• Joining a queue does not guarantee an exact service time."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 4 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="04  |  Notifications"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="FlowQ may send notifications about token updates, queue status and important information. Users can manage notification preferences through the application."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 5 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="05  |  Acceptable Use"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Users must not:\n\n• Provide false or misleading information.\n\n• Attempt unauthorized access to the application.\n\n• Disrupt queue operations.\n\n• Misuse application features or services."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 6 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="06  |  Service Availability"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="FlowQ aims to provide reliable queue management services. However, temporary interruptions, technical issues or maintenance may affect service availability."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Section 7 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="17dp"
+            android:layout_marginBottom="13dp"
+            android:background="@drawable/bg_glass_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="07  |  Changes to Terms"
+                android:textColor="#17145D"
+                android:textSize="16sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="FlowQ may update these Terms and Conditions when necessary. Updated terms will be made available through the application."
+                android:textColor="#625E91"
+                android:textSize="14sp"
+                android:lineSpacingExtra="5dp"/>
+
+        </LinearLayout>
+
+        <!-- Acknowledgement Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="20dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_glass_card">
+
+            <ImageView
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:src="@drawable/ic_info"
+                android:scaleType="centerInside"
+                android:contentDescription="Information"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Thank You for Using FlowQ!"
+                android:textColor="#17145D"
+                android:textSize="17sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:gravity="center"
+                android:text="Your trust helps us make waiting simpler and smarter."
+                android:textColor="#625E91"
+                android:textSize="13sp"
+                android:lineSpacingExtra="4dp"/>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

@@ -39,7 +39,7 @@
             </intent-filter>
 
         </activity>
-
+        <activity android:name=".TermsActivity" />
         <activity android:name=".PhoneAuthActivity" />
         <activity android:name=".ForgotPasswordActivity" />
         <activity android:name=".RegisterActivity" />
@@ -53,7 +53,10 @@
         <activity android:name=".ProfileActivity" />
         <activity android:name=".QueueManagementActivity" />
         <activity android:name=".AnalyticsActivity" />
-
+        <activity android:name=".PrivacyActivity" />
+        <activity android:name=".AboutActivity" />
+        <activity android:name=".EditProfileActivity" />
+        <activity android:name=".LogoutActivity" />
     </application>
 
 </manifest>

@@ -216,12 +216,15 @@
                     android:textSize="15sp"
                     android:textStyle="bold"/>
 
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_arrow_forward"
-                    android:contentDescription="Open"/>
-
+                <Switch
+                    android:id="@+id/switchNotifications"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:showText="false"
+                    android:thumbTint="@color/white"
+                    android:trackTint="#FF018786"
+                    android:contentDescription="Enable or disable notifications" />
             </LinearLayout>
 
             <View
@@ -231,7 +234,7 @@
 
             <!-- App Settings -->
             <LinearLayout
-                android:id="@+id/rowAppSettings"
+                android:id="@+id/rowTerms"
                 android:layout_width="match_parent"
                 android:layout_height="62dp"
                 android:gravity="center_vertical"
@@ -256,7 +259,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="14dp"
-                    android:text="App Settings"
+                    android:text="Terms &amp; Conditions"
                     android:textColor="#17145D"
                     android:textSize="16sp"
                     android:textStyle="bold"/>
@@ -276,7 +279,7 @@
 
             <!-- Help -->
             <LinearLayout
-                android:id="@+id/rowHelpSupport"
+                android:id="@+id/rowPrivacy"
                 android:layout_width="match_parent"
                 android:layout_height="62dp"
                 android:gravity="center_vertical"
@@ -301,7 +304,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="14dp"
-                    android:text="Help &amp; Support"
+                    android:text="Privacy Policy"
                     android:textColor="#17145D"
                     android:textSize="16sp"
                     android:textStyle="bold"/>

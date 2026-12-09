@@ -24,6 +24,8 @@ import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.Task;
 
+import com.bumptech.glide.Glide;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
@@ -173,22 +175,8 @@ public class ProfileActivity extends AppCompatActivity {
                             tvProfileEmail.setText(email);
                         }
 
-                        // Profile image
-                        if (imageUri != null && !imageUri.isEmpty()) {
-
-                            try {
-
-                                ivProfileImage.setImageURI(
-                                        Uri.parse(imageUri)
-                                );
-
-                            } catch (Exception e) {
-
-                                ivProfileImage.setImageResource(
-                                        R.drawable.ic_person
-                                );
-                            }
-                        }
+                        // Profile image (Cloudinary HTTPS URL)
+                        displayProfileImage(imageUri);
 
                         // Notifications
                         attachNotificationListener(
@@ -278,8 +266,7 @@ public class ProfileActivity extends AppCompatActivity {
                         }
 
                         ivProfileImage.setImageURI(uri);
-
-                        saveProfileImage(uri.toString());
+                        uploadAndSaveProfileImage(uri);
                     }
                 }
         );
@@ -291,40 +278,130 @@ public class ProfileActivity extends AppCompatActivity {
         imagePicker.launch(new String[]{"image/*"});
     }
 
-    // Save profile image URI
-    private void saveProfileImage(String imageUri) {
+    // Upload selected image to Cloudinary and save its secure URL in Firebase.
+    private void uploadAndSaveProfileImage(Uri imageUri) {
 
         if (userRef == null) {
+            Toast.makeText(
+                    ProfileActivity.this,
+                    "Unable to access your profile",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        CloudinaryUploader.uploadImage(
+                ProfileActivity.this,
+                imageUri,
+                new CloudinaryUploader.UploadCallback() {
+
+                    @Override
+                    public void onSuccess(String secureUrl) {
+
+                        userRef.child("profileImageUri")
+                                .setValue(secureUrl)
+                                .addOnCompleteListener(
+                                        new OnCompleteListener<Void>() {
+
+                                            @Override
+                                            public void onComplete(Task<Void> task) {
+
+                                                if (task.isSuccessful()) {
+                                                    displayProfileImage(secureUrl);
+
+                                                    Toast.makeText(
+                                                            ProfileActivity.this,
+                                                            "Profile picture updated",
+                                                            Toast.LENGTH_SHORT
+                                                    ).show();
+                                                } else {
+                                                    loadSavedProfileImage();
+                                                    Toast.makeText(
+                                                            ProfileActivity.this,
+                                                            "Image uploaded, but profile could not be updated",
+                                                            Toast.LENGTH_SHORT
+                                                    ).show();
+                                                }
+                                            }
+                                        }
+                                );
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        loadSavedProfileImage();
+                        Toast.makeText(
+                                ProfileActivity.this,
+                                message,
+                                Toast.LENGTH_LONG
+                        ).show();
+                    }
+                }
+        );
+    }
+
+    // Display a saved Cloudinary image URL.
+    private void displayProfileImage(String imageUrl) {
+
+        if (imageUrl == null || imageUrl.trim().isEmpty()) {
+            ivProfileImage.setImageResource(R.drawable.ic_person);
+            return;
+        }
+
+        Glide.with(ProfileActivity.this)
+                .load(imageUrl)
+                .placeholder(R.drawable.ic_person)
+                .error(R.drawable.ic_person)
+                .centerCrop()
+                .into(ivProfileImage);
+    }
+
+    // Reload the saved image if an upload or database update fails.
+    private void loadSavedProfileImage() {
+
+        if (userRef == null) {
+            displayProfileImage(null);
             return;
         }
 
         userRef.child("profileImageUri")
-                .setValue(imageUri)
-                .addOnCompleteListener(
-                        new OnCompleteListener<Void>() {
+                .addListenerForSingleValueEvent(
+                        new ValueEventListener() {
 
                             @Override
-                            public void onComplete(Task<Void> task) {
+                            public void onDataChange(DataSnapshot snapshot) {
+                                displayProfileImage(
+                                        snapshot.getValue(String.class)
+                                );
+                            }
 
-                                if (task.isSuccessful()) {
-
-                                    Toast.makeText(
-                                            ProfileActivity.this,
-                                            "Profile picture updated",
-                                            Toast.LENGTH_SHORT
-                                    ).show();
-
-                                } else {
-
-                                    Toast.makeText(
-                                            ProfileActivity.this,
-                                            "Unable to save profile picture",
-                                            Toast.LENGTH_SHORT
-                                    ).show();
-                                }
+                            @Override
+                            public void onCancelled(DatabaseError error) {
+                                displayProfileImage(null);
                             }
                         }
                 );
+    }
+
+    // Refresh profile details when returning from Edit Profile.
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        if (currentUser != null && userRef != null) {
+            currentUser.reload().addOnCompleteListener(
+                    new OnCompleteListener<Void>() {
+
+                        @Override
+                        public void onComplete(Task<Void> task) {
+                            if (task.isSuccessful()) {
+                                currentUser = mAuth.getCurrentUser();
+                            }
+                            loadUserProfile();
+                        }
+                    }
+            );
+        }
     }
 
     // Setup all click listeners

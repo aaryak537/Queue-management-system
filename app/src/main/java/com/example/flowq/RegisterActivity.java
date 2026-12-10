@@ -365,7 +365,7 @@ public class RegisterActivity extends AppCompatActivity {
                 .trim();
 
         if (TextUtils.isEmpty(adminNumber)
-                || !adminNumber.matches("[0-9]{4,12}")) {
+                || !adminNumber.matches("[A-Za-z0-9]{24,64}")) {
 
             etAdminNumber.setError(
                     "Enter a valid Admin Number"
@@ -1026,7 +1026,7 @@ public class RegisterActivity extends AppCompatActivity {
         if ("Admin".equalsIgnoreCase(role)) {
 
             if (TextUtils.isEmpty(adminNumber)
-                    || !adminNumber.matches("[0-9]{4,12}")) {
+                    || !adminNumber.matches("[A-Za-z0-9]{24,64}")) {
                 showError("Enter a valid Admin Number.");
                 return;
             }

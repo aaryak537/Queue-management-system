@@ -10,21 +10,21 @@ The previous Realtime Database rules only allowed an Admin role when an Admin re
 2. Open Realtime Database and confirm the database URL is:
    `https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app`.
 3. In the Realtime Database Data tab, create an `AdminCodes` node.
-4. Add one invite code per authorized administrator. The key must exactly match the Admin Number entered in the app.
+4. Add one invite code per authorized administrator. The key must exactly match the Admin Invite Code entered in the app. Use a random 24–64 character alphanumeric value (not a short numeric PIN).
 
 Example structure (replace the example code with a private code you generate):
 
 ```json
 {
   "AdminCodes": {
-    "7319046281": {
+    "A7kP9mQ2xR8vN4cT6bW1zH5jL3sD0fG9": {
       "active": true
     }
   }
 }
 ```
 
-Do not use the example number in a real deployment. Use a private, unpredictable code and share it only with the intended administrator.
+Do not use the example token in a real deployment. Generate a unique, random 24–64 character alphanumeric token and share it only with the intended administrator. The app accepts 24–64 alphanumeric characters.
 
 5. Open Realtime Database > Rules and publish the contents of `database.rules.json` from this repository.
 6. Test with a fresh Admin Number that has not previously been claimed.

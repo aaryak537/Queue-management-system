@@ -46,29 +46,16 @@ import java.util.Map;
 
 import static com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL;
 
-
 public class RegisterActivity extends AppCompatActivity {
-
-    // =========================================
-    // FIREBASE
-    // =========================================
 
     private FirebaseAuth mAuth;
     private DatabaseReference usersRef;
     private CredentialManager credentialManager;
 
-    // =========================================
-    // ROLE SELECTOR
-    // =========================================
-
     private RadioGroup rgRole;
 
     private RadioButton rbUser;
     private RadioButton rbAdmin;
-
-    // =========================================
-    // INPUT FIELDS
-    // =========================================
 
     private EditText etAdminNumber;
     private EditText etFullName;

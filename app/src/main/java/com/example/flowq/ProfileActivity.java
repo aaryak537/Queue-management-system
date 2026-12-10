@@ -492,65 +492,12 @@ public class ProfileActivity extends AppCompatActivity {
     // Edit profile dialog
     private void showEditProfileDialog() {
 
-        EditText etName = new EditText(this);
-
-        etName.setHint("Enter your full name");
-        etName.setSingleLine(true);
-        etName.setText(userName);
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(50, 20, 50, 10);
-
-        layout.addView(etName);
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Edit Profile")
-                .setMessage("Update your profile name")
-                .setView(layout)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
-                .create();
-
-        dialog.setOnShowListener(
-                new android.content.DialogInterface.OnShowListener() {
-
-                    @Override
-                    public void onShow(
-                            android.content.DialogInterface dialogInterface) {
-
-                        dialog.getButton(
-                                AlertDialog.BUTTON_POSITIVE
-                        ).setOnClickListener(new View.OnClickListener() {
-
-                            @Override
-                            public void onClick(View v) {
-
-                                String updatedName = etName.getText()
-                                        .toString().trim();
-
-                                if (updatedName.isEmpty()) {
-
-                                    etName.setError(
-                                            "Please enter your name"
-                                    );
-
-                                    return;
-                                }
-
-                                updateProfileName(updatedName);
-
-                                dialog.dismiss();
-                            }
-                        });
-                    }
-                }
+        Intent intent = new Intent(
+                ProfileActivity.this,
+                EditProfileActivity.class
         );
-
-        dialog.show();
+        startActivity(intent);
     }
-
-    // Update name in Firebase Authentication and Realtime Database
     private void updateProfileName(String updatedName) {
 
         if (currentUser == null || userRef == null) {
@@ -636,7 +583,6 @@ public class ProfileActivity extends AppCompatActivity {
                 ProfileActivity.this,
                 TermsActivity.class
         );
-
         startActivity(intent);
     }
 

@@ -2,25 +2,47 @@ package com.example.flowq;
 
 import android.os.Bundle;
 import android.view.View;
-import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.ChildEventListener;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.Query;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 
 public class NotificationsActivity extends AppCompatActivity {
 
     private TextView btnBack, tabAll, tabUnread;
+    private TextView tvEmptyTitle, tvEmptyMessage;
 
-    private LinearLayout notification1;
-    private LinearLayout notification2;
-    private LinearLayout notification3;
-    private LinearLayout notification4;
+    private RecyclerView rvNotifications;
+    private View layoutEmptyNotifications;
 
-    private final Map<Integer, Boolean> readStatus =
-            new LinkedHashMap<>();
+    private FirebaseAuth mAuth;
+    private DatabaseReference notificationsReference;
+    private Query notificationsQuery;
+    private ChildEventListener notificationListener;
+
+    private NotificationAdapter notificationAdapter;
+
+    private final ArrayList<NotificationModel> allNotifications =
+            new ArrayList<>();
+
+    private final ArrayList<NotificationModel> displayedNotifications =
+            new ArrayList<>();
 
     private boolean showingUnread = false;
 
@@ -30,110 +52,98 @@ public class NotificationsActivity extends AppCompatActivity {
         setContentView(R.layout.activity_notifications);
 
         initializeViews();
-        initializeReadStatus();
-        setupClickListeners();
-
-        showAllNotifications();
+        initializeFirebase();
+        setupRecyclerView();
+        setupTabs();
+        setupBackButton();
+        loadNotifications();
     }
 
-    // Initialize XML views
     private void initializeViews() {
 
         btnBack = findViewById(R.id.btnBack);
         tabAll = findViewById(R.id.tabAll);
         tabUnread = findViewById(R.id.tabUnread);
 
-        notification1 = findViewById(R.id.notification1);
-        notification2 = findViewById(R.id.notification2);
-        notification3 = findViewById(R.id.notification3);
-        notification4 = findViewById(R.id.notification4);
+        rvNotifications = findViewById(R.id.rvNotifications);
+
+        layoutEmptyNotifications =
+                findViewById(R.id.layoutEmptyNotifications);
+
+        tvEmptyTitle = findViewById(R.id.tvEmptyTitle);
+        tvEmptyMessage = findViewById(R.id.tvEmptyMessage);
     }
 
-    // Initially all four notifications are unread
-    private void initializeReadStatus() {
+    private void initializeFirebase() {
 
-        readStatus.put(R.id.notification1, false);
-        readStatus.put(R.id.notification2, false);
-        readStatus.put(R.id.notification3, false);
-        readStatus.put(R.id.notification4, false);
+        mAuth = FirebaseAuth.getInstance();
+
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+
+        if (currentUser == null) {
+            Toast.makeText(
+                    this,
+                    "Please login to view notifications.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            finish();
+            return;
+        }
+
+        String uid = currentUser.getUid();
+
+        notificationsReference = FirebaseDatabase.getInstance()
+                .getReference("Notifications")
+                .child(uid);
+
+        notificationsQuery = notificationsReference
+                .orderByChild("timestamp");
     }
 
-    // Setup all click listeners
-    private void setupClickListeners() {
+    private void setupRecyclerView() {
 
-        btnBack.setOnClickListener(v -> finish());
+        rvNotifications.setLayoutManager(
+                new LinearLayoutManager(this)
+        );
 
-        tabAll.setOnClickListener(v -> showAllNotifications());
+        rvNotifications.setHasFixedSize(false);
 
-        tabUnread.setOnClickListener(v -> showUnreadNotifications());
+        notificationAdapter = new NotificationAdapter(
+                displayedNotifications,
+                notificationsReference
+        );
 
-        setupNotificationClick(notification1);
-        setupNotificationClick(notification2);
-        setupNotificationClick(notification3);
-        setupNotificationClick(notification4);
+        rvNotifications.setAdapter(notificationAdapter);
     }
 
-    // Handle notification clicks
-    private void setupNotificationClick(LinearLayout notification) {
+    private void setupTabs() {
 
-        notification.setOnClickListener(v -> {
+        tabAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
 
-            int notificationId = notification.getId();
+                showingUnread = false;
 
-            // Mark notification as read
-            readStatus.put(notificationId, true);
-
-            // Visually distinguish read notifications
-            notification.setAlpha(0.65f);
-
-            // Refresh current filter
-            if (showingUnread) {
-                showUnreadNotifications();
-            } else {
-                showAllNotifications();
+                updateTabAppearance();
+                updateNotificationList();
             }
         });
-    }
 
-    // Display all notifications
-    private void showAllNotifications() {
+        tabUnread.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
 
-        showingUnread = false;
+                showingUnread = true;
 
-        updateTabAppearance();
-
-        notification1.setVisibility(View.VISIBLE);
-        notification2.setVisibility(View.VISIBLE);
-        notification3.setVisibility(View.VISIBLE);
-        notification4.setVisibility(View.VISIBLE);
-    }
-
-    // Display only unread notifications
-    private void showUnreadNotifications() {
-
-        showingUnread = true;
+                updateTabAppearance();
+                updateNotificationList();
+            }
+        });
 
         updateTabAppearance();
-
-        filterNotification(notification1);
-        filterNotification(notification2);
-        filterNotification(notification3);
-        filterNotification(notification4);
     }
 
-    // Apply unread filter
-    private void filterNotification(LinearLayout notification) {
-
-        boolean isRead = Boolean.TRUE.equals(
-                readStatus.get(notification.getId())
-        );
-
-        notification.setVisibility(
-                isRead ? View.GONE : View.VISIBLE
-        );
-    }
-
-    // Update All / Unread tab styling
     private void updateTabAppearance() {
 
         if (showingUnread) {
@@ -143,20 +153,18 @@ public class NotificationsActivity extends AppCompatActivity {
             );
 
             tabUnread.setTextColor(
-                    android.graphics.Color.WHITE
+                    getResources().getColor(android.R.color.white)
             );
 
-            tabUnread.setTypeface(null,
-                    android.graphics.Typeface.BOLD);
+            tabUnread.setTypeface(null, android.graphics.Typeface.BOLD);
 
-            tabAll.setBackgroundResource(0);
+            tabAll.setBackground(null);
 
             tabAll.setTextColor(
-                    android.graphics.Color.rgb(33, 22, 95)
+                    android.graphics.Color.parseColor("#21165F")
             );
 
-            tabAll.setTypeface(null,
-                    android.graphics.Typeface.NORMAL);
+            tabAll.setTypeface(null, android.graphics.Typeface.NORMAL);
 
         } else {
 
@@ -165,20 +173,216 @@ public class NotificationsActivity extends AppCompatActivity {
             );
 
             tabAll.setTextColor(
-                    android.graphics.Color.WHITE
+                    getResources().getColor(android.R.color.white)
             );
 
-            tabAll.setTypeface(null,
-                    android.graphics.Typeface.BOLD);
+            tabAll.setTypeface(null, android.graphics.Typeface.BOLD);
 
-            tabUnread.setBackgroundResource(0);
+            tabUnread.setBackground(null);
 
             tabUnread.setTextColor(
-                    android.graphics.Color.rgb(33, 22, 95)
+                    android.graphics.Color.parseColor("#21165F")
             );
 
-            tabUnread.setTypeface(null,
-                    android.graphics.Typeface.NORMAL);
+            tabUnread.setTypeface(null, android.graphics.Typeface.NORMAL);
+        }
+    }
+
+    private void setupBackButton() {
+
+        btnBack.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                finish();
+            }
+        });
+    }
+
+    private void loadNotifications() {
+
+        if (notificationsQuery == null) {
+            return;
+        }
+
+        notificationListener = new ChildEventListener() {
+
+            @Override
+            public void onChildAdded(
+                    @NonNull DataSnapshot snapshot,
+                    String previousChildName) {
+
+                addOrUpdateNotification(snapshot);
+            }
+
+            @Override
+            public void onChildChanged(
+                    @NonNull DataSnapshot snapshot,
+                    String previousChildName) {
+
+                addOrUpdateNotification(snapshot);
+            }
+
+            @Override
+            public void onChildRemoved(
+                    @NonNull DataSnapshot snapshot) {
+
+                String notificationId = snapshot.getKey();
+
+                if (notificationId != null) {
+
+                    removeNotification(notificationId);
+                }
+            }
+
+            @Override
+            public void onChildMoved(
+                    @NonNull DataSnapshot snapshot,
+                    String previousChildName) {
+
+                addOrUpdateNotification(snapshot);
+            }
+
+            @Override
+            public void onCancelled(
+                    @NonNull DatabaseError error) {
+
+                Toast.makeText(
+                        NotificationsActivity.this,
+                        "Unable to load notifications: "
+                                + error.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show();
+            }
+        };
+
+        notificationsQuery.addChildEventListener(
+                notificationListener
+        );
+    }
+
+    private void addOrUpdateNotification(DataSnapshot snapshot) {
+
+        NotificationModel notification =
+                snapshot.getValue(NotificationModel.class);
+
+        if (notification == null) {
+            return;
+        }
+
+        String notificationId = snapshot.getKey();
+
+        if (notificationId == null) {
+            return;
+        }
+
+        notification.setNotificationId(notificationId);
+
+        removeFromList(notificationId);
+
+        allNotifications.add(notification);
+
+        sortNotifications();
+
+        updateNotificationList();
+    }
+
+    private void removeFromList(String notificationId) {
+
+        for (int i = allNotifications.size() - 1; i >= 0; i--) {
+
+            NotificationModel item = allNotifications.get(i);
+
+            if (notificationId.equals(item.getNotificationId())) {
+                allNotifications.remove(i);
+            }
+        }
+    }
+
+    private void removeNotification(String notificationId) {
+
+        removeFromList(notificationId);
+
+        updateNotificationList();
+    }
+
+    private void sortNotifications() {
+
+        Collections.sort(
+                allNotifications,
+                new Comparator<NotificationModel>() {
+                    @Override
+                    public int compare(
+                            NotificationModel first,
+                            NotificationModel second) {
+
+                        return Long.compare(
+                                second.getTimestamp(),
+                                first.getTimestamp()
+                        );
+                    }
+                }
+        );
+    }
+
+    private void updateNotificationList() {
+
+        displayedNotifications.clear();
+
+        for (NotificationModel notification : allNotifications) {
+
+            if (!showingUnread || !notification.isRead()) {
+
+                displayedNotifications.add(notification);
+            }
+        }
+
+        notificationAdapter.notifyDataSetChanged();
+
+        updateEmptyState();
+    }
+
+    private void updateEmptyState() {
+
+        if (displayedNotifications.isEmpty()) {
+
+            rvNotifications.setVisibility(View.GONE);
+
+            layoutEmptyNotifications.setVisibility(View.VISIBLE);
+
+            if (showingUnread) {
+
+                tvEmptyTitle.setText("No unread notifications");
+
+                tvEmptyMessage.setText(
+                        "You're all caught up!"
+                );
+
+            } else {
+
+                tvEmptyTitle.setText("You're all caught up!");
+
+                tvEmptyMessage.setText(
+                        "New notifications will appear here."
+                );
+            }
+
+        } else {
+
+            rvNotifications.setVisibility(View.VISIBLE);
+
+            layoutEmptyNotifications.setVisibility(View.GONE);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+
+        if (notificationsQuery != null && notificationListener != null) {
+
+            notificationsQuery.removeEventListener(
+                    notificationListener
+            );
         }
     }
 }

@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.text.TextUtils;
+import android.util.Log;
 import android.util.Patterns;
 import android.view.View;
 import android.widget.Button;
@@ -32,11 +33,15 @@ import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.auth.GoogleAuthProvider;
 
 import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
+import com.google.firebase.database.Transaction;
 
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
@@ -50,6 +55,8 @@ public class RegisterActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
     private DatabaseReference usersRef;
+    private DatabaseReference adminCodesRef;
+    private DatabaseReference adminRef;
     private CredentialManager credentialManager;
 
     private RadioGroup rgRole;
@@ -104,6 +111,12 @@ public class RegisterActivity extends AppCompatActivity {
 
         usersRef = FirebaseDatabase.getInstance()
                 .getReference("Users");
+
+        adminCodesRef = FirebaseDatabase.getInstance()
+                .getReference("AdminCodes");
+
+        adminRef = FirebaseDatabase.getInstance()
+                .getReference("Admin");
 
         credentialManager = CredentialManager.create(this);
 
@@ -522,6 +535,20 @@ public class RegisterActivity extends AppCompatActivity {
                                 );
                             }
 
+                        } else if (task.getException()
+                                instanceof FirebaseAuthUserCollisionException) {
+
+                            // Authentication may already exist from an earlier
+                            // attempt where the Realtime Database profile failed.
+                            recoverExistingAuthAccount(
+                                    finalFullName,
+                                    finalEmail,
+                                    finalMobile,
+                                    finalRole,
+                                    finalAdminNumber,
+                                    password
+                            );
+
                         } else {
 
                             String message =
@@ -897,39 +924,218 @@ public class RegisterActivity extends AppCompatActivity {
 
 
     // =========================================
+    // RECOVER AN AUTH ACCOUNT WITHOUT A PROFILE
+    // =========================================
+
+    private void recoverExistingAuthAccount(
+            final String name,
+            final String email,
+            final String phone,
+            final String role,
+            final String adminNumber,
+            String password) {
+
+        mAuth.signInWithEmailAndPassword(email, password)
+                .addOnCompleteListener(this,
+                        new OnCompleteListener<AuthResult>() {
+                            @Override
+                            public void onComplete(
+                                    @NonNull Task<AuthResult> task) {
+
+                                if (!task.isSuccessful()) {
+                                    showError(
+                                            "An account already exists with this email. "
+                                                    + "Sign in using its correct password or reset it."
+                                    );
+                                    return;
+                                }
+
+                                FirebaseUser user = mAuth.getCurrentUser();
+
+                                if (user == null) {
+                                    showError("Unable to recover the existing account.");
+                                    return;
+                                }
+
+                                usersRef.child(user.getUid()).get()
+                                        .addOnCompleteListener(
+                                                RegisterActivity.this,
+                                                new OnCompleteListener<DataSnapshot>() {
+                                                    @Override
+                                                    public void onComplete(
+                                                            @NonNull Task<DataSnapshot> profileTask) {
+
+                                                        if (!profileTask.isSuccessful()) {
+                                                            showError(
+                                                                    "Could not check your existing profile: "
+                                                                            + (profileTask.getException() != null
+                                                                            ? profileTask.getException().getMessage()
+                                                                            : "Unknown database error")
+                                                            );
+                                                            return;
+                                                        }
+
+                                                        DataSnapshot snapshot =
+                                                                profileTask.getResult();
+
+                                                        if (snapshot != null && snapshot.exists()) {
+                                                            mAuth.signOut();
+                                                            showError(
+                                                                    "This account already has a FlowQ profile. "
+                                                                            + "Please log in instead."
+                                                            );
+                                                            return;
+                                                        }
+
+                                                        saveUserProfile(
+                                                                user.getUid(),
+                                                                name,
+                                                                email,
+                                                                phone,
+                                                                role,
+                                                                adminNumber
+                                                        );
+                                                    }
+                                                }
+                                        );
+                            }
+                        }
+                );
+    }
+
+
+    // =========================================
     // SAVE PROFILE TO FIREBASE
     // =========================================
 
     private void saveUserProfile(
-            String uid,
-            String name,
-            String email,
-            String phone,
-            String role,
-            String adminNumber) {
+            final String uid,
+            final String name,
+            final String email,
+            final String phone,
+            final String role,
+            final String adminNumber) {
 
-
-        Map<String, Object> userData =
-                new HashMap<>();
-
+        final Map<String, Object> userData = new HashMap<>();
 
         userData.put("name", name);
-
         userData.put("email", email);
-
         userData.put("phone", phone);
-
         userData.put("role", role);
-
 
         if ("Admin".equalsIgnoreCase(role)) {
 
-            userData.put(
-                    "adminNumber",
-                    adminNumber
-            );
-        }
+            if (TextUtils.isEmpty(adminNumber)
+                    || !adminNumber.matches("[0-9]{4,12}")) {
+                showError("Enter a valid Admin Number.");
+                return;
+            }
 
+            userData.put("adminNumber", adminNumber);
+
+            // A one-time Admin Number must be claimed before the profile
+            // can be written. The Firebase rules must protect AdminCodes.
+            claimAdminNumber(
+                    adminNumber,
+                    uid,
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            writeUserProfile(uid, userData, role);
+                        }
+                    }
+            );
+
+        } else {
+            writeUserProfile(uid, userData, role);
+        }
+    }
+
+
+    // =========================================
+    // CLAIM ADMIN NUMBER (ONE ACCOUNT ONLY)
+    // =========================================
+
+    private void claimAdminNumber(
+            final String adminNumber,
+            final String uid,
+            final Runnable onClaimed) {
+
+        adminCodesRef.child(adminNumber).runTransaction(
+                new Transaction.Handler() {
+
+                    @NonNull
+                    @Override
+                    public Transaction.Result doTransaction(
+                            @NonNull MutableData currentData) {
+
+                        if (!currentData.exists()) {
+                            return Transaction.abort();
+                        }
+
+                        Boolean active =
+                                currentData.child("active")
+                                        .getValue(Boolean.class);
+
+                        if (active == null || !active) {
+                            return Transaction.abort();
+                        }
+
+                        String claimedBy =
+                                currentData.child("claimedBy")
+                                        .getValue(String.class);
+
+                        // Allow the same UID to retry after an interrupted
+                        // profile save, but never allow another UID to reuse it.
+                        if (claimedBy != null && !uid.equals(claimedBy)) {
+                            return Transaction.abort();
+                        }
+
+                        currentData.child("claimedBy").setValue(uid);
+                        return Transaction.success(currentData);
+                    }
+
+                    @Override
+                    public void onComplete(
+                            DatabaseError error,
+                            boolean committed,
+                            DataSnapshot currentData) {
+
+                        if (error != null) {
+                            Log.e("FLOWQ_REGISTER",
+                                    "Admin Number claim failed", error.toException());
+
+                            showError(
+                                    "Admin verification failed: "
+                                            + error.getMessage()
+                            );
+                            return;
+                        }
+
+                        if (!committed) {
+                            showError(
+                                    "Invalid or already-used Admin Number. "
+                                            + "Contact the FlowQ administrator."
+                            );
+                            return;
+                        }
+
+                        onClaimed.run();
+                    }
+                },
+                false
+        );
+    }
+
+
+    // =========================================
+    // WRITE PROFILE AND ACTIVATE ADMIN
+    // =========================================
+
+    private void writeUserProfile(
+            final String uid,
+            Map<String, Object> userData,
+            final String role) {
 
         usersRef.child(uid)
                 .setValue(userData)
@@ -941,27 +1147,77 @@ public class RegisterActivity extends AppCompatActivity {
                             public void onComplete(
                                     @NonNull Task<Void> task) {
 
+                                if (!task.isSuccessful()) {
 
-                                if (task.isSuccessful()) {
+                                    String reason =
+                                            task.getException() != null
+                                                    ? task.getException().getMessage()
+                                                    : "Unknown database error";
 
-                                    Toast.makeText(
-                                            RegisterActivity.this,
-                                            "Account created successfully!",
-                                            Toast.LENGTH_SHORT
-                                    ).show();
-
-
-                                    openDashboard(role);
-
-                                } else {
+                                    Log.e("FLOWQ_REGISTER",
+                                            "Profile save failed: " + reason,
+                                            task.getException());
 
                                     showError(
-                                            "Account was created, but the profile could not be saved. Check your Firebase permissions and connection."
+                                            "Profile save failed: " + reason
                                     );
+                                    return;
+                                }
+
+                                if ("Admin".equalsIgnoreCase(role)) {
+
+                                    // The profile now exists, so rules can
+                                    // verify its Admin role and claimed code.
+                                    adminRef.child(uid)
+                                            .child("active")
+                                            .setValue(true)
+                                            .addOnCompleteListener(
+                                                    RegisterActivity.this,
+                                                    new OnCompleteListener<Void>() {
+                                                        @Override
+                                                        public void onComplete(
+                                                                @NonNull Task<Void> adminTask) {
+
+                                                            if (!adminTask.isSuccessful()) {
+                                                                String reason =
+                                                                        adminTask.getException() != null
+                                                                                ? adminTask.getException().getMessage()
+                                                                                : "Unknown database error";
+
+                                                                Log.e("FLOWQ_REGISTER",
+                                                                        "Admin activation failed: " + reason,
+                                                                        adminTask.getException());
+
+                                                                showError(
+                                                                        "Profile saved, but Admin activation failed: "
+                                                                                + reason
+                                                                );
+                                                                return;
+                                                            }
+
+                                                            finishRegistration(role);
+                                                        }
+                                                    }
+                                            );
+
+                                } else {
+                                    finishRegistration(role);
                                 }
                             }
                         }
                 );
+    }
+
+
+    private void finishRegistration(String role) {
+
+        Toast.makeText(
+                RegisterActivity.this,
+                "Account created and profile saved!",
+                Toast.LENGTH_SHORT
+        ).show();
+
+        openDashboard(role);
     }
 
 

@@ -979,6 +979,40 @@ public class RegisterActivity extends AppCompatActivity {
                                                                 profileTask.getResult();
 
                                                         if (snapshot != null && snapshot.exists()) {
+                                                            String savedRole =
+                                                                    snapshot.child("role").getValue(String.class);
+                                                            String savedAdminNumber =
+                                                                    snapshot.child("adminNumber").getValue(String.class);
+
+                                                            if ("Admin".equals(role)
+                                                                    && "Admin".equals(savedRole)
+                                                                    && adminNumber.equals(savedAdminNumber)) {
+
+                                                                adminRef.child(user.getUid())
+                                                                        .child("active")
+                                                                        .setValue(true)
+                                                                        .addOnCompleteListener(
+                                                                                RegisterActivity.this,
+                                                                                new OnCompleteListener<Void>() {
+                                                                                    @Override
+                                                                                    public void onComplete(
+                                                                                            @NonNull Task<Void> activationTask) {
+                                                                                        if (activationTask.isSuccessful()) {
+                                                                                            finishRegistration("Admin");
+                                                                                        } else {
+                                                                                            showError(
+                                                                                                    "Admin profile exists, but activation could not be completed: "
+                                                                                                            + (activationTask.getException() != null
+                                                                                                            ? activationTask.getException().getMessage()
+                                                                                                            : "Unknown database error")
+                                                                                            );
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                        );
+                                                                return;
+                                                            }
+
                                                             mAuth.signOut();
                                                             showError(
                                                                     "This account already has a FlowQ profile. "

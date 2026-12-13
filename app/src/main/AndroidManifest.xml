@@ -2,13 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:theme="@style/Theme.FlowQ"
         android:label="@string/app_name"
         android:icon="@drawable/logo_app"
         android:allowBackup="true">
-
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyD1tm-DhF-A-T5z0J3k5s4TbKgRUdu91HM" />
         <activity
             android:name=".SplashActivity"
             android:exported="true">
@@ -17,8 +20,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-
         <activity
             android:name=".ResetPasswordActivity"
             android:exported="true">
@@ -26,18 +27,14 @@
             <intent-filter android:autoVerify="true">
 
                 <action android:name="android.intent.action.VIEW" />
-
                 <category android:name="android.intent.category.DEFAULT" />
-
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data
                     android:scheme="https"
                     android:host="queue-73708.firebaseapp.com"
                     android:pathPrefix="/__/auth/links" />
-
             </intent-filter>
-
         </activity>
         <activity android:name=".TermsActivity" />
         <activity android:name=".PhoneAuthActivity" />
@@ -57,6 +54,9 @@
         <activity android:name=".AboutActivity" />
         <activity android:name=".EditProfileActivity" />
         <activity android:name=".LogoutActivity" />
+        <activity android:name=".LocationActivity" />
+        <activity android:name=".TokenActivity" />
+        <activity android:name=".HistoryActivity" />
     </application>
 
 </manifest>

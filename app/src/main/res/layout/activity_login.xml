@@ -23,7 +23,7 @@
         android:layout_height="25dp"
         android:layout_marginEnd="12dp"
         android:layout_marginTop="100dp"
-        android:background="@drawable/shape_pastel_pink"
+        android:background="@drawable/bg_status"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"/>
 

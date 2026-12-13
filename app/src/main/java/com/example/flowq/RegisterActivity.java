@@ -1085,11 +1085,6 @@ public class RegisterActivity extends AppCompatActivity {
         }
     }
 
-
-    // =========================================
-    // CLAIM ADMIN NUMBER (ONE ACCOUNT ONLY)
-    // =========================================
-
     private void claimAdminNumber(
             final String adminNumber,
             final String uid,
@@ -1103,29 +1098,28 @@ public class RegisterActivity extends AppCompatActivity {
                     public Transaction.Result doTransaction(
                             @NonNull MutableData currentData) {
 
-                        if (!currentData.exists()) {
+                        if (currentData.getValue() == null) {
                             return Transaction.abort();
                         }
 
-                        Boolean active =
-                                currentData.child("active")
-                                        .getValue(Boolean.class);
+                        Boolean active = currentData.child("active")
+                                .getValue(Boolean.class);
 
                         if (active == null || !active) {
                             return Transaction.abort();
                         }
 
-                        String claimedBy =
-                                currentData.child("claimedBy")
-                                        .getValue(String.class);
+                        String claimedBy = currentData.child("claimedBy")
+                                .getValue(String.class);
 
-                        // Allow the same UID to retry after an interrupted
-                        // profile save, but never allow another UID to reuse it.
+                        // Allow the same account to retry.
+                        // Prevent another account from reusing the code.
                         if (claimedBy != null && !uid.equals(claimedBy)) {
                             return Transaction.abort();
                         }
 
                         currentData.child("claimedBy").setValue(uid);
+
                         return Transaction.success(currentData);
                     }
 
@@ -1137,34 +1131,28 @@ public class RegisterActivity extends AppCompatActivity {
 
                         if (error != null) {
                             Log.e("FLOWQ_REGISTER",
-                                    "Admin Number claim failed", error.toException());
+                                    "Admin Number claim failed",
+                                    error.toException());
 
-                            showError(
-                                    "Admin verification failed: "
-                                            + error.getMessage()
-                            );
+                            showError("Admin verification failed: "
+                                    + error.getMessage());
                             return;
                         }
 
                         if (!committed) {
-                            showError(
-                                    "Invalid or already-used Admin Number. "
-                                            + "Contact the FlowQ administrator."
-                            );
+                            showError("Invalid or already-used Admin Number. "
+                                    + "Contact the FlowQ administrator.");
                             return;
                         }
 
-                        onClaimed.run();
+                        if (onClaimed != null) {
+                            onClaimed.run();
+                        }
                     }
                 },
                 false
         );
     }
-
-
-    // =========================================
-    // WRITE PROFILE AND ACTIVATE ADMIN
-    // =========================================
 
     private void writeUserProfile(
             final String uid,

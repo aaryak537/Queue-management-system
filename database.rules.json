@@ -4,11 +4,11 @@
     ".write": false,
 
     "Users": {
+      ".read": "auth != null && root.child('Admin').child(auth.uid).child('active').val() === true",
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || root.child('Admin').child(auth.uid).child('active').val() === true)",
-        ".write": "auth != null && auth.uid === $uid && (newData.child('role').val() === 'Customer' || (newData.child('role').val() === 'Admin' && root.child('AdminCodes').child(newData.child('adminNumber').val()).child('claimedBy').val() === auth.uid))",
-        ".validate": "newData.hasChildren(['name', 'email', 'role'])",
-
+        ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.child('role').val() === 'Customer') || (!data.exists() && newData.child('role').val() === 'Admin' && root.child('AdminCodes').child(newData.child('adminNumber').val()).child('active').val() === true && root.child('AdminCodes').child(newData.child('adminNumber').val()).child('claimedBy').val() === auth.uid) || (data.exists() && data.child('role').val() === newData.child('role').val() && data.child('adminNumber').val() === newData.child('adminNumber').val()))",
+        ".validate": "newData.hasChildren(['name', 'email', 'role']) && (newData.child('role').val() === 'Customer' || newData.child('role').val() === 'Admin')",
         "name": {
           ".validate": "newData.isString() && newData.val().length > 0"
         },
@@ -22,7 +22,7 @@
           ".validate": "newData.isString() && (newData.val() === 'Customer' || newData.val() === 'Admin') && (!data.exists() || data.val() === newData.val())"
         },
         "adminNumber": {
-          ".validate": "newData.isString()"
+          ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val())"
         },
         "$other": {
           ".validate": true
@@ -46,21 +46,52 @@
       }
     },
 
+    "Admin": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('Admin').child(auth.uid).child('active').val() === true)",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('Users').child($uid).child('role').val() === 'Admin' && root.child('AdminCodes').child(root.child('Users').child($uid).child('adminNumber').val()).child('claimedBy').val() === auth.uid && newData.child('active').val() === true",
+        ".validate": "newData.hasChildren(['active']) && newData.child('active').val() === true",
+        "active": {
+          ".validate": "newData.isBoolean() && newData.val() === true"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+
     "Queues": {
-      "$serviceId": {
-        ".read": "auth != null",
-        ".write": "auth != null && root.child('Admin').child(auth.uid).child('active').val() === true"
+      ".read": "auth != null",
+      "$queueId": {
+        ".write": "auth != null && root.child('Admin').child(auth.uid).child('active').val() === true",
+        "lastTokenNumber": {
+          ".write": "auth != null && root.child('Queues').child($queueId).child('isActive').val() === true && ((!data.exists() && newData.isNumber() && newData.val() === 1) || (data.isNumber() && newData.isNumber() && newData.val() === data.val() + 1))",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        }
       }
     },
 
     "Tokens": {
-      "$serviceId": {
-        ".indexOn": ["userId"],
-        ".read": "auth != null && (root.child('Admin').child(auth.uid).child('active').val() === true || (query.orderByChild === 'userId' && query.equalTo === auth.uid))",
+      ".indexOn": ["userId", "createdAt", "queueId"],
+      ".read": "auth != null && (root.child('Admin').child(auth.uid).child('active').val() === true || (query.orderByChild === 'userId' && query.equalTo === auth.uid))",
+      "$tokenId": {
+        ".read": "auth != null && (data.child('userId').val() === auth.uid || root.child('Admin').child(auth.uid).child('active').val() === true)",
+        ".write": "auth != null && (root.child('Admin').child(auth.uid).child('active').val() === true || (!data.exists() && newData.child('userId').val() === auth.uid && newData.child('status').val() === 'Waiting' && root.child('Queues').child(newData.child('queueId').val()).exists() && root.child('Queues').child(newData.child('queueId').val()).child('isActive').val() === true) || (data.exists() && data.child('userId').val() === auth.uid && newData.child('userId').val() === auth.uid && data.child('status').val() === 'Waiting' && newData.child('status').val() === 'Cancelled' && data.child('queueId').val() === newData.child('queueId').val() && data.child('tokenNumber').val() === newData.child('tokenNumber').val() && data.child('createdAt').val() === newData.child('createdAt').val()))",
+        ".validate": "newData.hasChildren(['userId', 'queueId', 'tokenNumber', 'status', 'createdAt']) && newData.child('userId').isString() && newData.child('queueId').isString() && (newData.child('tokenNumber').isString() || newData.child('tokenNumber').isNumber()) && newData.child('createdAt').isNumber() && (newData.child('status').val() === 'Waiting' || newData.child('status').val() === 'Pending' || newData.child('status').val() === 'Next' || newData.child('status').val() === 'Serving' || newData.child('status').val() === 'Served' || newData.child('status').val() === 'Completed' || newData.child('status').val() === 'Cancelled')"
+      }
+    },
+
+    "UserTokens": {
+      ".read": "auth != null && root.child('Admin').child(auth.uid).child('active').val() === true",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('Admin').child(auth.uid).child('active').val() === true)",
+        ".indexOn": ["createdAt"],
         "$tokenId": {
-          ".read": "auth != null && (data.child('userId').val() === auth.uid || root.child('Admin').child(auth.uid).child('active').val() === true)",
-          ".write": "auth != null && (root.child('Admin').child(auth.uid).child('active').val() === true || (!data.exists() && newData.child('userId').val() === auth.uid && newData.child('status').val() === 'Waiting'))",
-          ".validate": "newData.hasChildren(['userId', 'tokenNumber', 'status', 'createdAt']) && newData.child('userId').isString() && newData.child('tokenNumber').isNumber() && newData.child('createdAt').isNumber() && (newData.child('status').val() === 'Waiting' || newData.child('status').val() === 'Serving' || newData.child('status').val() === 'Served' || newData.child('status').val() === 'Cancelled')"
+          ".write": "auth != null && (root.child('Admin').child(auth.uid).child('active').val() === true || (!data.exists() && auth.uid === $uid && newData.child('tokenId').val() === $tokenId) || (data.exists() && auth.uid === $uid && data.child('status').val() === 'Waiting' && newData.child('status').val() === 'Cancelled' && newData.child('tokenId').val() === $tokenId))",
+          "status": {
+            ".write": "auth != null && (root.child('Admin').child(auth.uid).child('active').val() === true || (auth.uid === $uid && data.parent().child('status').val() === 'Waiting' && newData.val() === 'Cancelled'))",
+            ".validate": "newData.isString() && (newData.val() === 'Waiting' || newData.val() === 'Serving' || newData.val() === 'Served' || newData.val() === 'Completed' || newData.val() === 'Cancelled')"
+          }
         }
       }
     },
@@ -71,24 +102,33 @@
         ".write": "auth != null && root.child('Admin').child(auth.uid).child('active').val() === true",
         ".indexOn": ["timestamp"],
         "$notificationId": {
+          ".write": "auth != null && (root.child('Admin').child(auth.uid).child('active').val() === true || (auth.uid === $uid && !data.exists() && newData.child('isRead').val() === false))",
+          ".validate": "newData.hasChildren(['title', 'message', 'timestamp', 'isRead'])",
+          "title": {
+            ".validate": "newData.isString()"
+          },
+          "message": {
+            ".validate": "newData.isString()"
+          },
+          "timestamp": {
+            ".validate": "newData.isNumber()"
+          },
           "isRead": {
-            ".write": "auth != null && (auth.uid === $uid || root.child('Admin').child(auth.uid).child('active').val() === true)",
+            ".write": "auth != null && (root.child('Admin').child(auth.uid).child('active').val() === true || auth.uid === $uid)",
             ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": true
           }
         }
       }
     },
 
-    "Admin": {
-      "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('Admin').child(auth.uid).child('active').val() === true)",
-        ".write": "auth != null && auth.uid === $uid && root.child('Users').child($uid).child('role').val() === 'Admin' && root.child('AdminCodes').child(root.child('Users').child($uid).child('adminNumber').val()).child('claimedBy').val() === auth.uid && newData.child('active').val() === true",
-        "active": {
-          ".validate": "newData.isBoolean() && newData.val() === true"
-        },
-        "$other": {
-          ".validate": false
-        }
+    "ActivityLogs": {
+      "$adminUid": {
+        ".read": "auth != null && (auth.uid === $adminUid || root.child('Admin').child(auth.uid).child('active').val() === true)",
+        ".write": "auth != null && auth.uid === $adminUid && root.child('Admin').child(auth.uid).child('active').val() === true",
+        ".indexOn": ["timestamp"]
       }
     },
 
@@ -103,6 +143,11 @@
     },
 
     "Shops": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('Admin').child(auth.uid).child('active').val() === true"
+    },
+
+    "Other": {
       ".read": "auth != null",
       ".write": "auth != null && root.child('Admin').child(auth.uid).child('active').val() === true"
     }

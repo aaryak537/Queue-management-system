@@ -6,7 +6,7 @@ import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
@@ -33,7 +33,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
     private TextView tvCustomerCount, tvWaitingNow, tvServedToday;
     private TextView tvCounterOneWaiting, tvCounterTwoWaiting;
     private TextView tvCounterThreeWaiting;
-
+    private BottomNavigationView adminBottomNavigation;
+    private ValueEventListener tokenStatisticsListener;
     private ImageButton btnNotifications;
 
     private CardView btnQueueManagement, btnAnalytics;
@@ -73,7 +74,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         initializeFirebase();
         initializeViews();
         initializeRecentActivity();
-
+        setupBottomNavigation();
         setClickListeners();
 
         loadAdminName();
@@ -103,7 +104,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         tvAdminInitial = findViewById(R.id.tvAdminInitial);
         tvAdminName = findViewById(R.id.tvAdminName);
-
+        adminBottomNavigation =
+                findViewById(R.id.adminBottomNavigation);
         tvCustomerCount = findViewById(R.id.tvCustomerCount);
         tvWaitingNow = findViewById(R.id.tvWaitingNow);
         tvServedToday = findViewById(R.id.tvServedToday);
@@ -464,145 +466,99 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 }
         );
     }
-
-
-    // ---------------- LOAD TOKEN STATISTICS ----------------
-
     private void loadTokenStatistics() {
 
-        tokensReference.addListenerForSingleValueEvent(
-                new ValueEventListener() {
+        if (tokenStatisticsListener != null) {
+            tokensReference.removeEventListener(tokenStatisticsListener);
+        }
 
-                    @Override
-                    public void onDataChange(
-                            @NonNull DataSnapshot snapshot) {
+        tokenStatisticsListener = new ValueEventListener() {
 
-                        waitingCount = 0;
-                        servedCount = 0;
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
 
-                        counterOneCount = 0;
-                        counterTwoCount = 0;
-                        counterThreeCount = 0;
+                waitingCount = 0;
+                servedCount = 0;
 
-                        /*
-                         * Expected structure:
-                         *
-                         * Tokens
-                         *    serviceId
-                         *       tokenId
-                         *          status
-                         *          serviceName / service / category
-                         */
+                counterOneCount = 0;
+                counterTwoCount = 0;
+                counterThreeCount = 0;
 
-                        for (DataSnapshot serviceSnapshot :
-                                snapshot.getChildren()) {
+                for (DataSnapshot token : snapshot.getChildren()) {
 
-                            String serviceId =
-                                    serviceSnapshot.getKey();
-
-                            for (DataSnapshot tokenSnapshot :
-                                    serviceSnapshot.getChildren()) {
-
-                                String status = tokenSnapshot
-                                        .child("status")
-                                        .getValue(String.class);
-
-                                String serviceName = getServiceName(
-                                        tokenSnapshot,
-                                        serviceId
-                                );
-
-                                if (status == null) {
-                                    continue;
-                                }
-
-                                if (isWaiting(status)) {
-
-                                    waitingCount++;
-
-                                    updateCounterCount(serviceName);
-
-                                } else if (isServed(status)) {
-
-                                    servedCount++;
-                                }
-                            }
-                        }
-
-                        updateDashboardCounts();
+                    // Only process flat token records.
+                    if (!token.hasChild("status")) {
+                        continue;
                     }
 
-                    @Override
-                    public void onCancelled(
-                            @NonNull DatabaseError error) {
+                    String status = token.child("status")
+                            .getValue(String.class);
 
-                        Toast.makeText(
-                                AdminDashboardActivity.this,
-                                "Unable to load queue statistics.",
-                                Toast.LENGTH_SHORT
-                        ).show();
+                    if (status == null) {
+                        continue;
+                    }
+
+                    String serviceName = getServiceName(token);
+
+                    if (isWaiting(status)) {
+
+                        waitingCount++;
+                        updateCounterCount(serviceName);
+
+                    } else if (isServed(status)) {
+
+                        servedCount++;
                     }
                 }
-        );
+
+                updateDashboardCounts();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+
+                Toast.makeText(
+                        AdminDashboardActivity.this,
+                        "Unable to load queue statistics: " + error.getMessage(),
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
+        };
+
+        tokensReference.addValueEventListener(tokenStatisticsListener);
     }
+    private String getServiceName(DataSnapshot token) {
 
+        String[] fields = {
+                "serviceName",
+                "service",
+                "category",
+                "queueName"
+        };
 
-    // ---------------- GET SERVICE NAME ----------------
+        for (String field : fields) {
 
-    private String getServiceName(
-            DataSnapshot tokenSnapshot,
-            String serviceId) {
+            String value = token.child(field).getValue(String.class);
 
-        String serviceName = tokenSnapshot
-                .child("serviceName")
-                .getValue(String.class);
-
-        if (serviceName == null) {
-
-            serviceName = tokenSnapshot
-                    .child("service")
-                    .getValue(String.class);
+            if (value != null && !value.trim().isEmpty()) {
+                return value;
+            }
         }
 
-        if (serviceName == null) {
-
-            serviceName = tokenSnapshot
-                    .child("category")
-                    .getValue(String.class);
-        }
-
-        if (serviceName == null) {
-
-            serviceName = tokenSnapshot
-                    .child("serviceId")
-                    .getValue(String.class);
-        }
-
-        if (serviceName == null) {
-            serviceName = serviceId;
-        }
-
-        return serviceName == null ? "" : serviceName;
+        return "";
     }
-
-
-    // ---------------- TOKEN STATUS ----------------
-
     private boolean isWaiting(String status) {
 
         return status.equalsIgnoreCase("Waiting")
-                || status.equalsIgnoreCase("Pending");
+                || status.equalsIgnoreCase("Pending")
+                || status.equalsIgnoreCase("Next");
     }
-
 
     private boolean isServed(String status) {
 
         return status.equalsIgnoreCase("Served")
                 || status.equalsIgnoreCase("Completed");
     }
-
-
-    // ---------------- UPDATE COUNTER COUNTS ----------------
 
     private void updateCounterCount(String serviceName) {
 
@@ -612,29 +568,26 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 .replace("_", "")
                 .replace("-", "");
 
-        if (value.contains("counter1")
-                || value.contains("counterone")
-                || value.equals("1")) {
+        if (value.contains("general")
+                || value.contains("counter1")
+                || value.contains("counterone")) {
 
             counterOneCount++;
 
-        } else if (value.contains("counter2")
-                || value.contains("countertwo")
-                || value.equals("2")) {
+        } else if (value.contains("document")
+                || value.contains("verification")
+                || value.contains("counter2")
+                || value.contains("countertwo")) {
 
             counterTwoCount++;
 
-        } else if (value.contains("counter3")
-                || value.contains("counterthree")
-                || value.equals("3")) {
+        } else if (value.contains("support")
+                || value.contains("counter3")
+                || value.contains("counterthree")) {
 
             counterThreeCount++;
         }
     }
-
-
-    // ---------------- UPDATE DASHBOARD ----------------
-
     private void updateDashboardCounts() {
 
         tvWaitingNow.setText(
@@ -658,9 +611,51 @@ public class AdminDashboardActivity extends AppCompatActivity {
         );
     }
 
+    private void setupBottomNavigation() {
 
-    // ---------------- NAVIGATION ----------------
+        adminBottomNavigation.setSelectedItemId(R.id.nav_admin_home);
 
+        adminBottomNavigation.setOnItemSelectedListener(item -> {
+
+            int id = item.getItemId();
+
+            if (id == R.id.nav_admin_home) {
+                return true;
+            }
+
+            if (id == R.id.nav_admin_queues) {
+
+                startActivity(new Intent(
+                        AdminDashboardActivity.this,
+                        QueueManagementActivity.class
+                ));
+
+                return true;
+            }
+
+            if (id == R.id.nav_admin_analytics) {
+
+                startActivity(new Intent(
+                        AdminDashboardActivity.this,
+                        AnalyticsActivity.class
+                ));
+
+                return true;
+            }
+
+            if (id == R.id.nav_admin_marketplace) {
+
+                startActivity(new Intent(
+                        AdminDashboardActivity.this,
+                        MarketplaceActivity.class
+                ));
+
+                return true;
+            }
+
+            return false;
+        });
+    }
     private void openQueueManagement() {
 
         Intent intent = new Intent(
@@ -726,18 +721,16 @@ public class AdminDashboardActivity extends AppCompatActivity {
             loadTokenStatistics();
         }
     }
-
-
     @Override
     protected void onDestroy() {
         super.onDestroy();
 
-        if (activityQueryRef != null
-                && activityListener != null) {
+        if (activityQueryRef != null && activityListener != null) {
+            activityQueryRef.removeEventListener(activityListener);
+        }
 
-            activityQueryRef.removeEventListener(
-                    activityListener
-            );
+        if (tokensReference != null && tokenStatisticsListener != null) {
+            tokensReference.removeEventListener(tokenStatisticsListener);
         }
     }
 }

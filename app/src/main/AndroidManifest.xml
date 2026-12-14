@@ -57,6 +57,7 @@
         <activity android:name=".LocationActivity" />
         <activity android:name=".TokenActivity" />
         <activity android:name=".HistoryActivity" />
+        <activity android:name=".MarketplaceActivity" />
     </application>
 
 </manifest>

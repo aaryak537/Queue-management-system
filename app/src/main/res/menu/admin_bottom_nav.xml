@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/nav_admin_home"
+        android:icon="@drawable/ic_home"
+        android:title="Home" />
+
+    <item
+        android:id="@+id/nav_admin_queues"
+        android:icon="@drawable/ic_queue"
+        android:title="Queues" />
+
+    <item
+        android:id="@+id/nav_admin_analytics"
+        android:icon="@drawable/ic_analysis"
+        android:title="Analytics" />
+
+    <item
+        android:id="@+id/nav_admin_marketplace"
+        android:icon="@drawable/ic_shop"
+        android:title="Marketplace" />
+
+</menu>

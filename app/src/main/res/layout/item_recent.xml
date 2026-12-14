@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingVertical="12dp">
+
+    <!-- ACTIVITY ICON -->
+    <TextView
+        android:id="@+id/tvActivityIcon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:gravity="center"
+        android:background="@drawable/bg_soft_card"
+        android:text="●"
+        android:textColor="@color/flowq_purple"
+        android:textSize="18sp"/>
+
+    <!-- ACTIVITY DETAILS -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:layout_marginStart="12dp">
+
+        <TextView
+            android:id="@+id/tvActivityTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="New customer joined"
+            android:textColor="@color/flowq_navy"
+            android:textSize="13sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvActivityDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:text="Queue Q-128"
+            android:textColor="@color/flowq_secondary"
+            android:textSize="11sp"/>
+
+    </LinearLayout>
+
+    <!-- ACTIVITY TIME -->
+    <TextView
+        android:id="@+id/tvActivityTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="5dp"
+        android:gravity="end"
+        android:text="Just now"
+        android:textColor="@color/flowq_secondary"
+        android:textSize="10sp"/>
+
+</LinearLayout>

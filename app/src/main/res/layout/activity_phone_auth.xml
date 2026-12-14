@@ -24,7 +24,6 @@
             android:layout_height="48dp"
             android:gravity="center_vertical"
             android:text="‹"
-            android:textColor="@color/flowq_navy"
             android:textSize="36sp"
             android:textStyle="normal" />
 

@@ -11,7 +11,7 @@
         android:allowBackup="true">
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyD1tm-DhF-A-T5z0J3k5s4TbKgRUdu91HM" />
+            android:value="AIzaSyDPCd-5HHukS3gO8qboVYsBTFYu3pMou7I" />
         <activity
             android:name=".SplashActivity"
             android:exported="true">

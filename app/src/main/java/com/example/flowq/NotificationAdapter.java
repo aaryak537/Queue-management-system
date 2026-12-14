@@ -49,7 +49,6 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
         holder.tvMessage.setText(notification.getMessage());
         holder.tvTime.setText(formatTime(notification.getTimestamp()));
 
-        // Unread indicator
         if (notification.isRead()) {
             holder.unreadDot.setVisibility(View.GONE);
             holder.notificationCard.setAlpha(0.75f);
@@ -58,7 +57,6 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             holder.notificationCard.setAlpha(1.0f);
         }
 
-        // Notification icon based on type
         String type = notification.getType();
 
         if (type == null) {
@@ -85,21 +83,29 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
                 break;
         }
 
-        // Mark notification as read
         holder.notificationCard.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
 
-                if (!notification.isRead()) {
+                int currentPosition = holder.getBindingAdapterPosition();
 
-                    notification.setRead(true);
+                if (currentPosition == RecyclerView.NO_POSITION) {
+                    return;
+                }
+
+                NotificationModel currentNotification =
+                        notificationList.get(currentPosition);
+
+                if (!currentNotification.isRead()) {
+
+                    currentNotification.setRead(true);
 
                     notificationsReference
-                            .child(notification.getNotificationId())
+                            .child(currentNotification.getNotificationId())
                             .child("isRead")
                             .setValue(true);
 
-                    notifyItemChanged(holder.getBindingAdapterPosition());
+                    notifyItemChanged(currentPosition);
                 }
             }
         });

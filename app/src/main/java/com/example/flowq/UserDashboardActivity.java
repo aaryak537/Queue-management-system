@@ -198,7 +198,6 @@ public class UserDashboardActivity extends AppCompatActivity {
                 UserDashboardActivity.this,
                 NotificationsActivity.class
         );
-
         startActivity(intent);
     }
 

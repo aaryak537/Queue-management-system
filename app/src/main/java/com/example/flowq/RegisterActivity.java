@@ -347,16 +347,9 @@ public class RegisterActivity extends AppCompatActivity {
             );
         }
     }
-
-
-    // =========================================
-    // ADMIN NUMBER VALIDATION
-    // =========================================
-
     private boolean validateAdminNumberFormat() {
 
         if (!"Admin".equals(selectedRole)) {
-
             return true;
         }
 
@@ -364,26 +357,14 @@ public class RegisterActivity extends AppCompatActivity {
                 .toString()
                 .trim();
 
-        if (TextUtils.isEmpty(adminNumber)
-                || !adminNumber.matches("[A-Za-z0-9]{24,64}")) {
-
-            etAdminNumber.setError(
-                    "Enter a valid Admin Number"
-            );
-
+        if (TextUtils.isEmpty(adminNumber)) {
+            etAdminNumber.setError("Enter Admin Number");
             etAdminNumber.requestFocus();
-
             return false;
         }
 
         return true;
     }
-
-
-    // =========================================
-    // EMAIL REGISTRATION
-    // =========================================
-
     private void registerUser() {
 
         if (isLoading) {
@@ -1036,12 +1017,6 @@ public class RegisterActivity extends AppCompatActivity {
                         }
                 );
     }
-
-
-    // =========================================
-    // SAVE PROFILE TO FIREBASE
-    // =========================================
-
     private void saveUserProfile(
             final String uid,
             final String name,
@@ -1059,26 +1034,13 @@ public class RegisterActivity extends AppCompatActivity {
 
         if ("Admin".equalsIgnoreCase(role)) {
 
-            if (TextUtils.isEmpty(adminNumber)
-                    || !adminNumber.matches("[A-Za-z0-9]{24,64}")) {
-                showError("Enter a valid Admin Number.");
+            if (TextUtils.isEmpty(adminNumber)) {
+                showError("Enter Admin Number.");
                 return;
             }
 
             userData.put("adminNumber", adminNumber);
-
-            // A one-time Admin Number must be claimed before the profile
-            // can be written. The Firebase rules must protect AdminCodes.
-            claimAdminNumber(
-                    adminNumber,
-                    uid,
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            writeUserProfile(uid, userData, role);
-                        }
-                    }
-            );
+            writeUserProfile(uid, userData, role);
 
         } else {
             writeUserProfile(uid, userData, role);

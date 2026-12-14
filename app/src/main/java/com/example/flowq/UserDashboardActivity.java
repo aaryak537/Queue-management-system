@@ -2,7 +2,6 @@ package com.example.flowq;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -15,18 +14,15 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class UserDashboardActivity extends AppCompatActivity {
 
-    // Header
     private TextView tvProfileInitial;
     private ImageButton btnNotifications;
 
-    // Dashboard views
     private NestedScrollView dashboardScroll;
     private CardView cardCurrentPosition;
     private CardView cardMyTokens;
     private CardView cardMyQueues;
     private CardView cardNearbyShops;
 
-    // Bottom navigation
     private BottomNavigationView bottomNavigation;
 
     @Override
@@ -40,201 +36,105 @@ public class UserDashboardActivity extends AppCompatActivity {
         setupBottomNavigation();
     }
 
-    // =====================================
-    // INITIALIZE VIEWS
-    // =====================================
-
     private void initializeViews() {
-
-        // Header
         tvProfileInitial = findViewById(R.id.tvProfileInitial);
         btnNotifications = findViewById(R.id.btnNotifications);
 
-        // Dashboard
         dashboardScroll = findViewById(R.id.dashboardScroll);
         cardCurrentPosition = findViewById(R.id.cardCurrentPosition);
-
         cardMyTokens = findViewById(R.id.cardMyTokens);
         cardMyQueues = findViewById(R.id.cardMyQueues);
         cardNearbyShops = findViewById(R.id.cardNearbyShops);
 
-        // Bottom navigation
         bottomNavigation = findViewById(R.id.bottomNavigation);
     }
 
     private void setupHeaderNavigation() {
-
-        // Open Profile
-        tvProfileInitial.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        openProfile();
-                    }
-                }
-        );
-
-        // Open Notifications
-        btnNotifications.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        openNotifications();
-                    }
-                }
-        );
+        tvProfileInitial.setOnClickListener(v -> openProfile());
+        btnNotifications.setOnClickListener(v -> openNotifications());
     }
+
     private void setupDashboardCards() {
+        cardMyTokens.setOnClickListener(v -> openToken());
 
-        // My Tokens
-        cardMyTokens.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        openToken();
-                    }
-                }
-        );
+        cardMyQueues.setOnClickListener(v ->
+                showPendingScreen("My Queues"));
 
-        // My Queues
-        cardMyQueues.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        showPendingScreen("My Queues");
-                    }
-                }
-        );
+        cardNearbyShops.setOnClickListener(v -> openExplore());
 
-
-        // Nearby Shops
-        cardNearbyShops.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        showPendingScreen("Nearby Shops");
-                    }
-                }
-        );
-
-        // Current Queue Position
-        cardCurrentPosition.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        openQueueDetails();
-                    }
-                }
-        );
+        cardCurrentPosition.setOnClickListener(v -> openQueueDetails());
     }
-
-    // =====================================
-    // BOTTOM NAVIGATION
-    // =====================================
 
     private void setupBottomNavigation() {
-
-        // Set Home as selected initially
         bottomNavigation.setSelectedItemId(R.id.navHome);
 
-        bottomNavigation.setOnItemSelectedListener(
-                item -> {
+        bottomNavigation.setOnItemSelectedListener(item -> {
+            int itemId = item.getItemId();
 
-                    int itemId = item.getItemId();
+            if (itemId == R.id.navHome) {
+                dashboardScroll.smoothScrollTo(0, 0);
+                return true;
 
-                    if (itemId == R.id.navHome) {
+            } else if (itemId == R.id.navQueues) {
+                showPendingScreen("My Queues");
+                return true;
 
-                        dashboardScroll.smoothScrollTo(0, 0);
-                        return true;
+            } else if (itemId == R.id.navExplore) {
+                openExplore();
+                return true;
 
-                    } else if (itemId == R.id.navQueues) {
+            } else if (itemId == R.id.navHistory) {
+                openHistory();
+                return true;
+            }
 
-                        showPendingScreen("My Queues");
-                        return true;
-
-                    } else if (itemId == R.id.navExplore) {
-
-                        openExploreQueues();
-                        return true;
-
-                    } else if (itemId == R.id.navHistory) {
-
-                        openHistory();
-                        return true;
-                    }
-
-                    return false;
-                }
-        );
+            return false;
+        });
     }
-    private void openProfile() {
 
-        Intent intent = new Intent(
+    private void openProfile() {
+        startActivity(new Intent(
                 UserDashboardActivity.this,
                 ProfileActivity.class
-        );
-
-        startActivity(intent);
+        ));
     }
-    private void openHistory() {
 
-        Intent intent = new Intent(
+    private void openHistory() {
+        startActivity(new Intent(
                 UserDashboardActivity.this,
                 HistoryActivity.class
-        );
-        startActivity(intent);
+        ));
     }
-    private void openToken() {
 
-        Intent intent = new Intent(
+    private void openToken() {
+        startActivity(new Intent(
                 UserDashboardActivity.this,
                 TokenActivity.class
-        );
-        startActivity(intent);
+        ));
     }
-    private void openNotifications() {
 
-        Intent intent = new Intent(
+    private void openNotifications() {
+        startActivity(new Intent(
                 UserDashboardActivity.this,
                 NotificationsActivity.class
-        );
-        startActivity(intent);
+        ));
     }
 
-    // =====================================
-    // EXPLORE QUEUES
-    // =====================================
-
-    private void openExploreQueues() {
-
-        Intent intent = new Intent(
+    private void openExplore() {
+        startActivity(new Intent(
                 UserDashboardActivity.this,
-                FindQueueActivity.class
-        );
-
-        startActivity(intent);
+                ExploreActivity.class
+        ));
     }
-
-    // =====================================
-    // QUEUE DETAILS
-    // =====================================
 
     private void openQueueDetails() {
-
-        Intent intent = new Intent(
+        startActivity(new Intent(
                 UserDashboardActivity.this,
                 QueueDetailsActivity.class
-        );
-
-        startActivity(intent);
+        ));
     }
 
-    // =====================================
-    // PENDING SCREENS
-    // =====================================
-
     private void showPendingScreen(String screenName) {
-
         Toast.makeText(
                 UserDashboardActivity.this,
                 screenName + " screen is not connected yet.",

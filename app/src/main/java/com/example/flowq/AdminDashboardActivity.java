@@ -6,13 +6,14 @@ import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
@@ -23,48 +24,71 @@ import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 public class AdminDashboardActivity extends AppCompatActivity {
 
     // Dashboard views
-    private TextView tvAdminInitial, tvAdminName;
-    private TextView tvCustomerCount, tvWaitingNow, tvServedToday;
-    private TextView tvCounterOneWaiting, tvCounterTwoWaiting;
+    private TextView tvAdminInitial;
+    private TextView tvAdminName;
+
+    private TextView tvCustomerCount;
+    private TextView tvWaitingNow;
+    private TextView tvServedToday;
+
+    private TextView tvCounterOneWaiting;
+    private TextView tvCounterTwoWaiting;
     private TextView tvCounterThreeWaiting;
+
     private BottomNavigationView adminBottomNavigation;
-    private ValueEventListener tokenStatisticsListener;
     private ImageButton btnNotifications;
 
-    private CardView btnQueueManagement, btnAnalytics;
-    private CardView btnManageAllQueues, btnRefresh;
+    private CardView btnQueueManagement;
+    private CardView btnAnalytics;
+    private CardView btnManageAllQueues;
+    private CardView btnRefresh;
 
-    // Recent Activity views
+    // Recent activity
     private RecyclerView rvRecentActivity;
     private TextView tvNoRecentActivity;
 
-    // Recent Activity adapter and list
     private ArrayList<RecentActivity> recentActivityList;
     private RecentAdapter recentActivityAdapter;
 
     // Firebase
     private FirebaseAuth firebaseAuth;
-    private DatabaseReference databaseReference;
-    private DatabaseReference usersReference;
-    private DatabaseReference tokensReference;
+    private DatabaseReference rootRef;
+    private DatabaseReference usersRef;
+    private DatabaseReference queuesRef;
+    private DatabaseReference tokensRef;
     private DatabaseReference activityLogsRef;
 
-    private Query activityQueryRef;
+    // Listeners
+    private ValueEventListener queueListener;
+    private ValueEventListener tokenListener;
     private ValueEventListener activityListener;
 
-    private int waitingCount = 0;
-    private int servedCount = 0;
+    private Query activityQueryRef;
 
-    private int counterOneCount = 0;
-    private int counterTwoCount = 0;
-    private int counterThreeCount = 0;
+    // Latest Firebase snapshots
+    private DataSnapshot latestQueues;
+    private DataSnapshot latestTokens;
 
+    // Counter mapping
+    private final Map<String, Integer> queueCounterMap =
+            new HashMap<>();
+
+    // Dashboard values
+    private int waitingCount;
+    private int servedTodayCount;
+
+    private int counterOneCount;
+    private int counterTwoCount;
+    private int counterThreeCount;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -78,34 +102,41 @@ public class AdminDashboardActivity extends AppCompatActivity {
         setClickListeners();
 
         loadAdminName();
-        loadCustomerCount();
-        loadTokenStatistics();
     }
-
-
-    // ---------------- FIREBASE INITIALIZATION ----------------
 
     private void initializeFirebase() {
 
         firebaseAuth = FirebaseAuth.getInstance();
 
-        databaseReference = FirebaseDatabase.getInstance()
-                .getReference();
+        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
 
-        usersReference = databaseReference.child("Users");
+        if (currentUser == null) {
+            Toast.makeText(
+                    this,
+                    "Please log in again.",
+                    Toast.LENGTH_SHORT
+            ).show();
 
-        tokensReference = databaseReference.child("Tokens");
+            finish();
+            return;
+        }
+
+        rootRef = FirebaseDatabase.getInstance().getReference();
+
+        usersRef = rootRef.child("Users");
+        queuesRef = rootRef.child("Queues");
+        tokensRef = rootRef.child("Tokens");
+
+        activityLogsRef = rootRef
+                .child("ActivityLogs")
+                .child(currentUser.getUid());
     }
-
-
-    // ---------------- INITIALIZE DASHBOARD VIEWS ----------------
 
     private void initializeViews() {
 
         tvAdminInitial = findViewById(R.id.tvAdminInitial);
         tvAdminName = findViewById(R.id.tvAdminName);
-        adminBottomNavigation =
-                findViewById(R.id.adminBottomNavigation);
+
         tvCustomerCount = findViewById(R.id.tvCustomerCount);
         tvWaitingNow = findViewById(R.id.tvWaitingNow);
         tvServedToday = findViewById(R.id.tvServedToday);
@@ -118,6 +149,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         tvCounterThreeWaiting =
                 findViewById(R.id.tvCounterThreeWaiting);
+
+        adminBottomNavigation =
+                findViewById(R.id.adminBottomNavigation);
 
         btnNotifications =
                 findViewById(R.id.btnNotifications);
@@ -135,16 +169,10 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 findViewById(R.id.btnRefresh);
     }
 
-
-    // ---------------- RECENT ACTIVITY INITIALIZATION ----------------
-
     private void initializeRecentActivity() {
 
-        rvRecentActivity =
-                findViewById(R.id.rvRecentActivity);
-
-        tvNoRecentActivity =
-                findViewById(R.id.tvNoRecentActivity);
+        rvRecentActivity = findViewById(R.id.rvRecentActivity);
+        tvNoRecentActivity = findViewById(R.id.tvNoRecentActivity);
 
         recentActivityList = new ArrayList<>();
 
@@ -156,226 +184,22 @@ public class AdminDashboardActivity extends AppCompatActivity {
         );
 
         rvRecentActivity.setAdapter(recentActivityAdapter);
-
         rvRecentActivity.setNestedScrollingEnabled(false);
-
-        FirebaseUser currentUser =
-                firebaseAuth.getCurrentUser();
-
-        if (currentUser == null) {
-
-            tvNoRecentActivity.setText(
-                    "Please log in to view activity."
-            );
-
-            tvNoRecentActivity.setVisibility(View.VISIBLE);
-            rvRecentActivity.setVisibility(View.GONE);
-
-            return;
-        }
-
-        String adminUid = currentUser.getUid();
-
-        activityLogsRef = FirebaseDatabase.getInstance()
-                .getReference("ActivityLogs")
-                .child(adminUid);
-
-        loadRecentActivities();
     }
 
-
-    // ---------------- LOAD LIVE RECENT ACTIVITIES ----------------
-
-    private void loadRecentActivities() {
-
-        activityQueryRef = activityLogsRef
-                .orderByChild("timestamp")
-                .limitToLast(10);
-
-        activityListener = new ValueEventListener() {
-
-            @Override
-            public void onDataChange(
-                    @NonNull DataSnapshot snapshot) {
-
-                recentActivityList.clear();
-
-                for (DataSnapshot data :
-                        snapshot.getChildren()) {
-
-                    RecentActivity activity =
-                            data.getValue(RecentActivity.class);
-
-                    if (activity != null) {
-                        recentActivityList.add(activity);
-                    }
-                }
-
-                // Show newest activity first
-                Collections.reverse(recentActivityList);
-
-                recentActivityAdapter.notifyDataSetChanged();
-
-                if (recentActivityList.isEmpty()) {
-
-                    tvNoRecentActivity.setText(
-                            "No recent activity yet."
-                    );
-
-                    tvNoRecentActivity.setVisibility(
-                            View.VISIBLE
-                    );
-
-                    rvRecentActivity.setVisibility(
-                            View.GONE
-                    );
-
-                } else {
-
-                    tvNoRecentActivity.setVisibility(
-                            View.GONE
-                    );
-
-                    rvRecentActivity.setVisibility(
-                            View.VISIBLE
-                    );
-                }
-            }
-
-            @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
-
-                tvNoRecentActivity.setText(
-                        "Unable to load recent activity."
-                );
-
-                tvNoRecentActivity.setVisibility(
-                        View.VISIBLE
-                );
-
-                rvRecentActivity.setVisibility(
-                        View.GONE
-                );
-            }
-        };
-
-        activityQueryRef.addValueEventListener(activityListener);
-    }
-
-
-    // ---------------- LOG ADMIN ACTIVITY ----------------
-
-    private void logAdminActivity(
-            String title,
-            String description,
-            String type) {
-
-        if (activityLogsRef == null) {
-            return;
-        }
-
-        String activityId =
-                activityLogsRef.push().getKey();
-
-        if (activityId == null) {
-            return;
-        }
-
-        RecentActivity activity = new RecentActivity(
-                title,
-                description,
-                type,
-                System.currentTimeMillis()
-        );
-
-        activityLogsRef.child(activityId)
-                .setValue(activity);
-    }
-
-
-    // ---------------- CLICK LISTENERS ----------------
-
-    private void setClickListeners() {
-
-        btnQueueManagement.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openQueueManagement();
-                    }
-                }
-        );
-
-        btnManageAllQueues.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openQueueManagement();
-                    }
-                }
-        );
-
-        btnAnalytics.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-
-                        Intent intent = new Intent(
-                                AdminDashboardActivity.this,
-                                AnalyticsActivity.class
-                        );
-
-                        startActivity(intent);
-                    }
-                }
-        );
-
-        btnRefresh.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        refreshDashboard();
-                    }
-                }
-        );
-
-        // Open Profile
-        tvAdminInitial.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openProfile();
-                    }
-                }
-        );
-
-        // Open Notifications
-        btnNotifications.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openNotifications();
-                    }
-                }
-        );
-    }
-
-
-    // ---------------- LOAD ADMIN NAME ----------------
+    // ------------------------------------------------
+    // ADMIN NAME
+    // ------------------------------------------------
 
     private void loadAdminName() {
 
-        FirebaseUser currentUser =
-                firebaseAuth.getCurrentUser();
+        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
 
         if (currentUser == null) {
             return;
         }
 
-        String uid = currentUser.getUid();
-
-        usersReference.child(uid)
+        usersRef.child(currentUser.getUid())
                 .child("name")
                 .addListenerForSingleValueEvent(
                         new ValueEventListener() {
@@ -387,53 +211,45 @@ public class AdminDashboardActivity extends AppCompatActivity {
                                 String name =
                                         snapshot.getValue(String.class);
 
-                                if (name != null &&
-                                        !name.trim().isEmpty()) {
-
-                                    tvAdminName.setText(
-                                            "Welcome back, " + name
-                                    );
-
-                                    tvAdminInitial.setText(
-                                            name.substring(0, 1)
-                                                    .toUpperCase(Locale.ROOT)
-                                    );
-
-                                } else {
-
-                                    tvAdminName.setText(
-                                            "Welcome back, Admin"
-                                    );
-
-                                    tvAdminInitial.setText("A");
+                                if (name == null || name.trim().isEmpty()) {
+                                    name = "Admin";
                                 }
+
+                                tvAdminName.setText(
+                                        "Welcome back, " + name
+                                );
+
+                                tvAdminInitial.setText(
+                                        name.substring(0, 1)
+                                                .toUpperCase(Locale.ROOT)
+                                );
                             }
 
                             @Override
                             public void onCancelled(
                                     @NonNull DatabaseError error) {
 
-                                tvAdminName.setText(
-                                        "Welcome back, Admin"
-                                );
+                                tvAdminName.setText("Welcome back, Admin");
+                                tvAdminInitial.setText("A");
                             }
                         }
                 );
     }
 
-
-    // ---------------- LOAD CUSTOMER COUNT ----------------
+    // ------------------------------------------------
+    // CUSTOMER COUNT
+    // ------------------------------------------------
 
     private void loadCustomerCount() {
 
-        usersReference.addListenerForSingleValueEvent(
+        usersRef.addListenerForSingleValueEvent(
                 new ValueEventListener() {
 
                     @Override
                     public void onDataChange(
                             @NonNull DataSnapshot snapshot) {
 
-                        int customerCount = 0;
+                        int count = 0;
 
                         for (DataSnapshot userSnapshot :
                                 snapshot.getChildren()) {
@@ -442,18 +258,15 @@ public class AdminDashboardActivity extends AppCompatActivity {
                                     .child("role")
                                     .getValue(String.class);
 
-                            if (role != null) {
-
-                                if (role.equalsIgnoreCase("Customer")
-                                        || role.equalsIgnoreCase("User")) {
-
-                                    customerCount++;
-                                }
+                            if (role != null &&
+                                    (role.equalsIgnoreCase("Customer")
+                                            || role.equalsIgnoreCase("User"))) {
+                                count++;
                             }
                         }
 
                         tvCustomerCount.setText(
-                                String.valueOf(customerCount)
+                                String.valueOf(count)
                         );
                     }
 
@@ -461,92 +274,247 @@ public class AdminDashboardActivity extends AppCompatActivity {
                     public void onCancelled(
                             @NonNull DatabaseError error) {
 
-                        tvCustomerCount.setText("0");
+                        tvCustomerCount.setText("--");
+
+                        Toast.makeText(
+                                AdminDashboardActivity.this,
+                                "Customer count unavailable: "
+                                        + error.getMessage(),
+                                Toast.LENGTH_SHORT
+                        ).show();
                     }
                 }
         );
     }
-    private void loadTokenStatistics() {
 
-        if (tokenStatisticsListener != null) {
-            tokensReference.removeEventListener(tokenStatisticsListener);
-        }
+    // ------------------------------------------------
+    // LIVE QUEUE LISTENER
+    // ------------------------------------------------
 
-        tokenStatisticsListener = new ValueEventListener() {
+    private void attachQueueListener() {
+
+        detachQueueListener();
+
+        queueListener = new ValueEventListener() {
 
             @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
+            public void onDataChange(
+                    @NonNull DataSnapshot snapshot) {
 
-                waitingCount = 0;
-                servedCount = 0;
+                latestQueues = snapshot;
 
-                counterOneCount = 0;
-                counterTwoCount = 0;
-                counterThreeCount = 0;
+                queueCounterMap.clear();
 
-                for (DataSnapshot token : snapshot.getChildren()) {
+                for (DataSnapshot queue : snapshot.getChildren()) {
 
-                    // Only process flat token records.
-                    if (!token.hasChild("status")) {
+                    String queueName = getQueueName(queue);
+
+                    if (queueName == null) {
                         continue;
                     }
 
-                    String status = token.child("status")
-                            .getValue(String.class);
+                    int counter = getCounterForName(queueName);
 
-                    if (status == null) {
-                        continue;
-                    }
-
-                    String serviceName = getServiceName(token);
-
-                    if (isWaiting(status)) {
-
-                        waitingCount++;
-                        updateCounterCount(serviceName);
-
-                    } else if (isServed(status)) {
-
-                        servedCount++;
+                    if (counter != 0 && queue.getKey() != null) {
+                        queueCounterMap.put(
+                                queue.getKey(),
+                                counter
+                        );
                     }
                 }
 
-                updateDashboardCounts();
+                updateTokenStatistics();
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
+            public void onCancelled(
+                    @NonNull DatabaseError error) {
 
                 Toast.makeText(
                         AdminDashboardActivity.this,
-                        "Unable to load queue statistics: " + error.getMessage(),
+                        "Queue loading failed: " + error.getMessage(),
                         Toast.LENGTH_SHORT
                 ).show();
             }
         };
 
-        tokensReference.addValueEventListener(tokenStatisticsListener);
+        queuesRef.addValueEventListener(queueListener);
     }
-    private String getServiceName(DataSnapshot token) {
+
+    private String getQueueName(DataSnapshot queue) {
 
         String[] fields = {
-                "serviceName",
+                "name",
+                "queueName",
                 "service",
-                "category",
-                "queueName"
+                "serviceName"
         };
 
         for (String field : fields) {
 
-            String value = token.child(field).getValue(String.class);
+            String value = queue.child(field)
+                    .getValue(String.class);
 
             if (value != null && !value.trim().isEmpty()) {
                 return value;
             }
         }
 
-        return "";
+        return null;
     }
+
+    // ------------------------------------------------
+    // LIVE TOKEN LISTENER
+    // ------------------------------------------------
+
+    private void attachTokenListener() {
+
+        detachTokenListener();
+
+        tokenListener = new ValueEventListener() {
+
+            @Override
+            public void onDataChange(
+                    @NonNull DataSnapshot snapshot) {
+
+                latestTokens = snapshot;
+
+                updateTokenStatistics();
+            }
+
+            @Override
+            public void onCancelled(
+                    @NonNull DatabaseError error) {
+
+                Toast.makeText(
+                        AdminDashboardActivity.this,
+                        "Token loading failed: " + error.getMessage(),
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
+        };
+
+        tokensRef.addValueEventListener(tokenListener);
+    }
+
+    // ------------------------------------------------
+    // CALCULATE DASHBOARD STATISTICS
+    // ------------------------------------------------
+
+    private void updateTokenStatistics() {
+
+        if (latestTokens == null) {
+            return;
+        }
+
+        waitingCount = 0;
+        servedTodayCount = 0;
+
+        counterOneCount = 0;
+        counterTwoCount = 0;
+        counterThreeCount = 0;
+
+        long startOfDay = getStartOfToday();
+        long startOfTomorrow = getStartOfTomorrow();
+
+        for (DataSnapshot token : latestTokens.getChildren()) {
+
+            // Ignore non-token records.
+            if (!token.hasChild("status")) {
+                continue;
+            }
+
+            String status = token.child("status")
+                    .getValue(String.class);
+
+            if (status == null) {
+                continue;
+            }
+
+            if (isWaiting(status)) {
+
+                waitingCount++;
+
+                int counter = getTokenCounter(token);
+
+                if (counter == 1) {
+                    counterOneCount++;
+                } else if (counter == 2) {
+                    counterTwoCount++;
+                } else if (counter == 3) {
+                    counterThreeCount++;
+                }
+
+            } else if (isServed(status)) {
+
+                Long servedAt = token.child("servedAt")
+                        .getValue(Long.class);
+
+                if (servedAt != null
+                        && servedAt >= startOfDay
+                        && servedAt < startOfTomorrow) {
+
+                    servedTodayCount++;
+                }
+            }
+        }
+
+        updateDashboardCounts();
+    }
+
+    private int getTokenCounter(DataSnapshot token) {
+
+        String queueId = token.child("queueId")
+                .getValue(String.class);
+
+        if (queueId != null && queueCounterMap.containsKey(queueId)) {
+            return queueCounterMap.get(queueId);
+        }
+
+        String serviceName = token.child("serviceName")
+                .getValue(String.class);
+
+        if (serviceName == null) {
+            serviceName = token.child("queueName")
+                    .getValue(String.class);
+        }
+
+        return getCounterForName(serviceName);
+    }
+
+    private int getCounterForName(String name) {
+
+        if (name == null) {
+            return 0;
+        }
+
+        String value = name.toLowerCase(Locale.ROOT)
+                .replace(" ", "")
+                .replace("_", "")
+                .replace("-", "");
+
+        if (value.contains("general")
+                || value.contains("counter1")
+                || value.contains("counterone")) {
+            return 1;
+        }
+
+        if (value.contains("document")
+                || value.contains("verification")
+                || value.contains("counter2")
+                || value.contains("countertwo")) {
+            return 2;
+        }
+
+        if (value.contains("support")
+                || value.contains("counter3")
+                || value.contains("counterthree")) {
+            return 3;
+        }
+
+        return 0;
+    }
+
     private boolean isWaiting(String status) {
 
         return status.equalsIgnoreCase("Waiting")
@@ -560,34 +528,32 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 || status.equalsIgnoreCase("Completed");
     }
 
-    private void updateCounterCount(String serviceName) {
+    private long getStartOfToday() {
 
-        String value = serviceName
-                .toLowerCase(Locale.ROOT)
-                .replace(" ", "")
-                .replace("_", "")
-                .replace("-", "");
+        Calendar calendar = Calendar.getInstance();
 
-        if (value.contains("general")
-                || value.contains("counter1")
-                || value.contains("counterone")) {
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
 
-            counterOneCount++;
-
-        } else if (value.contains("document")
-                || value.contains("verification")
-                || value.contains("counter2")
-                || value.contains("countertwo")) {
-
-            counterTwoCount++;
-
-        } else if (value.contains("support")
-                || value.contains("counter3")
-                || value.contains("counterthree")) {
-
-            counterThreeCount++;
-        }
+        return calendar.getTimeInMillis();
     }
+
+    private long getStartOfTomorrow() {
+
+        Calendar calendar = Calendar.getInstance();
+
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+
+        calendar.add(Calendar.DAY_OF_YEAR, 1);
+
+        return calendar.getTimeInMillis();
+    }
+
     private void updateDashboardCounts() {
 
         tvWaitingNow.setText(
@@ -595,7 +561,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         );
 
         tvServedToday.setText(
-                String.valueOf(servedCount)
+                String.valueOf(servedTodayCount)
         );
 
         tvCounterOneWaiting.setText(
@@ -611,9 +577,99 @@ public class AdminDashboardActivity extends AppCompatActivity {
         );
     }
 
+    // ------------------------------------------------
+    // RECENT ACTIVITY
+    // ------------------------------------------------
+
+    private void attachActivityListener() {
+
+        detachActivityListener();
+
+        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
+
+        if (currentUser == null) {
+            return;
+        }
+
+        activityLogsRef = rootRef
+                .child("ActivityLogs")
+                .child(currentUser.getUid());
+
+        activityQueryRef = activityLogsRef
+                .orderByChild("timestamp")
+                .limitToLast(10);
+
+        activityListener = new ValueEventListener() {
+
+            @Override
+            public void onDataChange(
+                    @NonNull DataSnapshot snapshot) {
+
+                recentActivityList.clear();
+
+                for (DataSnapshot item : snapshot.getChildren()) {
+
+                    RecentActivity activity =
+                            item.getValue(RecentActivity.class);
+
+                    if (activity != null) {
+                        recentActivityList.add(activity);
+                    }
+                }
+
+                // Newest activity first.
+                Collections.sort(
+                        recentActivityList,
+                        (first, second) ->
+                                Long.compare(
+                                        second.getTimestamp(),
+                                        first.getTimestamp()
+                                )
+                );
+
+                recentActivityAdapter.notifyDataSetChanged();
+
+                if (recentActivityList.isEmpty()) {
+
+                    tvNoRecentActivity.setText(
+                            "No recent activity yet."
+                    );
+
+                    tvNoRecentActivity.setVisibility(View.VISIBLE);
+                    rvRecentActivity.setVisibility(View.GONE);
+
+                } else {
+
+                    tvNoRecentActivity.setVisibility(View.GONE);
+                    rvRecentActivity.setVisibility(View.VISIBLE);
+                }
+            }
+
+            @Override
+            public void onCancelled(
+                    @NonNull DatabaseError error) {
+
+                tvNoRecentActivity.setText(
+                        "Unable to load recent activity."
+                );
+
+                tvNoRecentActivity.setVisibility(View.VISIBLE);
+                rvRecentActivity.setVisibility(View.GONE);
+            }
+        };
+
+        activityQueryRef.addValueEventListener(activityListener);
+    }
+
+    // ------------------------------------------------
+    // BOTTOM NAVIGATION
+    // ------------------------------------------------
+
     private void setupBottomNavigation() {
 
-        adminBottomNavigation.setSelectedItemId(R.id.nav_admin_home);
+        adminBottomNavigation.setSelectedItemId(
+                R.id.nav_admin_home
+        );
 
         adminBottomNavigation.setOnItemSelectedListener(item -> {
 
@@ -656,49 +712,77 @@ public class AdminDashboardActivity extends AppCompatActivity {
             return false;
         });
     }
-    private void openQueueManagement() {
 
-        Intent intent = new Intent(
-                AdminDashboardActivity.this,
-                QueueManagementActivity.class
+    // ------------------------------------------------
+    // CLICK LISTENERS
+    // ------------------------------------------------
+
+    private void setClickListeners() {
+
+        btnQueueManagement.setOnClickListener(
+                view -> openQueueManagement()
         );
 
-        startActivity(intent);
+        btnManageAllQueues.setOnClickListener(
+                view -> openQueueManagement()
+        );
+
+        btnAnalytics.setOnClickListener(
+                view -> startActivity(new Intent(
+                        AdminDashboardActivity.this,
+                        AnalyticsActivity.class
+                ))
+        );
+
+        btnRefresh.setOnClickListener(
+                view -> refreshDashboard()
+        );
+
+        tvAdminInitial.setOnClickListener(
+                view -> openProfile()
+        );
+
+        btnNotifications.setOnClickListener(
+                view -> openNotifications()
+        );
     }
 
+    private void openQueueManagement() {
+
+        startActivity(new Intent(
+                AdminDashboardActivity.this,
+                QueueManagementActivity.class
+        ));
+    }
 
     private void openProfile() {
 
-        Intent intent = new Intent(
+        startActivity(new Intent(
                 AdminDashboardActivity.this,
                 ProfileActivity.class
-        );
-
-        startActivity(intent);
+        ));
     }
-
 
     private void openNotifications() {
 
-        Intent intent = new Intent(
+        startActivity(new Intent(
                 AdminDashboardActivity.this,
                 NotificationsActivity.class
-        );
-
-        startActivity(intent);
+        ));
     }
 
-
-    // ---------------- REFRESH DASHBOARD ----------------
+    // ------------------------------------------------
+    // REFRESH
+    // ------------------------------------------------
 
     private void refreshDashboard() {
 
         loadAdminName();
         loadCustomerCount();
-        loadTokenStatistics();
 
-        // Recent Activity updates automatically
-        // through its Firebase ValueEventListener.
+        attachQueueListener();
+        attachTokenListener();
+        attachActivityListener();
 
         Toast.makeText(
                 this,
@@ -707,30 +791,57 @@ public class AdminDashboardActivity extends AppCompatActivity {
         ).show();
     }
 
+    // ------------------------------------------------
+    // LISTENER MANAGEMENT
+    // ------------------------------------------------
 
-    // ---------------- ACTIVITY LIFECYCLE ----------------
+    private void detachQueueListener() {
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-
-        if (firebaseAuth != null
-                && firebaseAuth.getCurrentUser() != null) {
-
-            loadCustomerCount();
-            loadTokenStatistics();
+        if (queuesRef != null && queueListener != null) {
+            queuesRef.removeEventListener(queueListener);
+            queueListener = null;
         }
     }
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
+
+    private void detachTokenListener() {
+
+        if (tokensRef != null && tokenListener != null) {
+            tokensRef.removeEventListener(tokenListener);
+            tokenListener = null;
+        }
+    }
+
+    private void detachActivityListener() {
 
         if (activityQueryRef != null && activityListener != null) {
             activityQueryRef.removeEventListener(activityListener);
+            activityListener = null;
+            activityQueryRef = null;
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+
+        if (firebaseAuth == null
+                || firebaseAuth.getCurrentUser() == null) {
+            return;
         }
 
-        if (tokensReference != null && tokenStatisticsListener != null) {
-            tokensReference.removeEventListener(tokenStatisticsListener);
-        }
+        loadCustomerCount();
+
+        attachQueueListener();
+        attachTokenListener();
+        attachActivityListener();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+
+        detachQueueListener();
+        detachTokenListener();
+        detachActivityListener();
     }
 }

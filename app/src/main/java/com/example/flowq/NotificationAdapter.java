@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -31,7 +32,8 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
     @NonNull
     @Override
     public NotificationViewHolder onCreateViewHolder(
-            @NonNull ViewGroup parent, int viewType) {
+            @NonNull ViewGroup parent,
+            int viewType) {
 
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_notification, parent, false);
@@ -41,21 +43,28 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
 
     @Override
     public void onBindViewHolder(
-            @NonNull NotificationViewHolder holder, int position) {
+            @NonNull NotificationViewHolder holder,
+            int position) {
 
         NotificationModel notification = notificationList.get(position);
 
-        holder.tvTitle.setText(notification.getTitle());
-        holder.tvMessage.setText(notification.getMessage());
-        holder.tvTime.setText(formatTime(notification.getTimestamp()));
+        String title = notification.getTitle();
+        String message = notification.getMessage();
 
-        if (notification.isRead()) {
-            holder.unreadDot.setVisibility(View.GONE);
-            holder.notificationCard.setAlpha(0.75f);
-        } else {
-            holder.unreadDot.setVisibility(View.VISIBLE);
-            holder.notificationCard.setAlpha(1.0f);
-        }
+        holder.tvTitle.setText(
+                title == null || title.trim().isEmpty()
+                        ? "FlowQ Notification" : title
+        );
+
+        holder.tvMessage.setText(
+                message == null ? "" : message
+        );
+
+        holder.tvTime.setText(
+                formatTime(notification.getTimestamp())
+        );
+
+        updateReadAppearance(holder, notification.isRead());
 
         String type = notification.getType();
 
@@ -63,52 +72,99 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             type = "";
         }
 
-        switch (type) {
+        switch (type.toUpperCase()) {
+            case "QUEUE":
             case "QUEUE_UPDATE":
             case "TOKEN_UPDATE":
-                holder.ivIcon.setImageResource(R.drawable.ic_notification);
+                holder.ivIcon.setImageResource(
+                        R.drawable.ic_notification
+                );
                 break;
 
             case "WELCOME":
-                holder.ivIcon.setImageResource(R.drawable.ic_welcome);
+                holder.ivIcon.setImageResource(
+                        R.drawable.ic_welcome
+                );
                 break;
 
             case "PROMOTION":
             case "FEATURE":
-                holder.ivIcon.setImageResource(R.drawable.ic_new);
+                holder.ivIcon.setImageResource(
+                        R.drawable.ic_new
+                );
                 break;
 
             default:
-                holder.ivIcon.setImageResource(R.drawable.ic_info);
+                holder.ivIcon.setImageResource(
+                        R.drawable.ic_info
+                );
                 break;
         }
 
-        holder.notificationCard.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
+        holder.notificationCard.setOnClickListener(v -> {
+            int currentPosition = holder.getBindingAdapterPosition();
 
-                int currentPosition = holder.getBindingAdapterPosition();
-
-                if (currentPosition == RecyclerView.NO_POSITION) {
-                    return;
-                }
-
-                NotificationModel currentNotification =
-                        notificationList.get(currentPosition);
-
-                if (!currentNotification.isRead()) {
-
-                    currentNotification.setRead(true);
-
-                    notificationsReference
-                            .child(currentNotification.getNotificationId())
-                            .child("isRead")
-                            .setValue(true);
-
-                    notifyItemChanged(currentPosition);
-                }
+            if (currentPosition == RecyclerView.NO_POSITION) {
+                return;
             }
+
+            NotificationModel current =
+                    notificationList.get(currentPosition);
+
+            if (current.isRead()) {
+                return;
+            }
+
+            String id = current.getNotificationId();
+
+            if (id == null || notificationsReference == null) {
+                Toast.makeText(
+                        v.getContext(),
+                        "Unable to update notification.",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
+            }
+
+            holder.notificationCard.setEnabled(false);
+
+            notificationsReference.child(id)
+                    .child("isRead")
+                    .setValue(true)
+                    .addOnSuccessListener(unused -> {
+                        current.setRead(true);
+
+                        int latestPosition =
+                                holder.getBindingAdapterPosition();
+
+                        if (latestPosition != RecyclerView.NO_POSITION) {
+                            notifyItemChanged(latestPosition);
+                        }
+                    })
+                    .addOnFailureListener(error -> {
+                        Toast.makeText(
+                                v.getContext(),
+                                "Unable to mark as read.",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    })
+                    .addOnCompleteListener(task ->
+                            holder.notificationCard.setEnabled(true)
+                    );
         });
+    }
+
+    private void updateReadAppearance(
+            NotificationViewHolder holder,
+            boolean isRead) {
+
+        if (isRead) {
+            holder.unreadDot.setVisibility(View.GONE);
+            holder.notificationCard.setAlpha(0.75f);
+        } else {
+            holder.unreadDot.setVisibility(View.VISIBLE);
+            holder.notificationCard.setAlpha(1.0f);
+        }
     }
 
     @Override
@@ -117,7 +173,6 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
     }
 
     private String formatTime(long timestamp) {
-
         if (timestamp <= 0) {
             return "Just now";
         }
@@ -141,10 +196,12 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             return hours + (hours == 1 ? " hour ago" : " hours ago");
         } else if (days < 7) {
             return days + (days == 1 ? " day ago" : " days ago");
-        } else {
-            return android.text.format.DateFormat.format(
-                    "dd MMM yyyy", timestamp).toString();
         }
+
+        return android.text.format.DateFormat.format(
+                "dd MMM yyyy",
+                timestamp
+        ).toString();
     }
 
     static class NotificationViewHolder extends RecyclerView.ViewHolder {
@@ -156,15 +213,26 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
         TextView tvTime;
         View unreadDot;
 
-        public NotificationViewHolder(@NonNull View itemView) {
+        NotificationViewHolder(@NonNull View itemView) {
             super(itemView);
 
-            notificationCard = itemView.findViewById(R.id.notificationCard);
-            ivIcon = itemView.findViewById(R.id.ivNotificationIcon);
-            tvTitle = itemView.findViewById(R.id.tvNotificationTitle);
-            tvMessage = itemView.findViewById(R.id.tvNotificationMessage);
-            tvTime = itemView.findViewById(R.id.tvNotificationTime);
-            unreadDot = itemView.findViewById(R.id.viewUnreadDot);
+            notificationCard =
+                    itemView.findViewById(R.id.notificationCard);
+
+            ivIcon =
+                    itemView.findViewById(R.id.ivNotificationIcon);
+
+            tvTitle =
+                    itemView.findViewById(R.id.tvNotificationTitle);
+
+            tvMessage =
+                    itemView.findViewById(R.id.tvNotificationMessage);
+
+            tvTime =
+                    itemView.findViewById(R.id.tvNotificationTime);
+
+            unreadDot =
+                    itemView.findViewById(R.id.viewUnreadDot);
         }
     }
 }

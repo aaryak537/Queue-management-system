@@ -147,6 +147,17 @@
                 android:textSize="19sp"
                 android:textStyle="bold"/>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAddShop"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="+ Add New Shop"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                app:backgroundTint="#6138D8"
+                app:cornerRadius="14dp"/>
+
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -183,6 +194,17 @@
                 android:textColor="#17136F"
                 android:textSize="19sp"
                 android:textStyle="bold"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAddPromotion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="+ Create Promotion"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                app:backgroundTint="#6138D8"
+                app:cornerRadius="14dp"/>
 
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"

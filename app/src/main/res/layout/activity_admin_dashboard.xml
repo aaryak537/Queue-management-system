@@ -7,10 +7,8 @@
     android:orientation="vertical"
     android:background="#EDE9FF">
 
-    <!-- FIXED HEADER -->
-
+    <!-- Header -->
     <LinearLayout
-        android:id="@+id/topHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -21,12 +19,12 @@
             android:id="@+id/tvAdminInitial"
             android:layout_width="48dp"
             android:layout_height="48dp"
+            android:background="@drawable/bg_badge"
             android:gravity="center"
             android:text="A"
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold"
-            android:background="@drawable/bg_badge"
             android:clickable="true"
             android:focusable="true"/>
 
@@ -38,18 +36,18 @@
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="45dp"
-                android:layout_height="45dp"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 android:src="@drawable/logo_app"
                 android:scaleType="fitCenter"
-                android:contentDescription="FlowQ Logo"/>
+                android:contentDescription="FlowQ logo"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="FlowQ"
                 android:textColor="#17136F"
-                android:textSize="21sp"
+                android:textSize="20sp"
                 android:textStyle="bold"/>
 
             <TextView
@@ -58,32 +56,18 @@
                 android:text="Skip the Wait. FlowSmarter."
                 android:textColor="#514A91"
                 android:textSize="10sp"/>
-
         </LinearLayout>
-        <FrameLayout
-            android:layout_width="46dp"
-            android:layout_height="46dp">
-            <ImageButton
-                android:id="@+id/btnNotifications"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_badge"
-                android:padding="11dp"
-                android:src="@drawable/ic_notification"
-                android:scaleType="fitCenter"
-                android:contentDescription="Notifications"/>
 
-            <TextView
-                android:id="@+id/tvNotificationDot"
-                android:layout_width="11dp"
-                android:layout_height="11dp"
-                android:layout_gravity="top|end"
-                android:background="@drawable/bg_notify_dot"
-                android:visibility="visible"/>
-        </FrameLayout>
+        <ImageButton
+            android:id="@+id/btnNotifications"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_badge"
+            android:padding="11dp"
+            android:src="@drawable/ic_notification"
+            android:scaleType="fitCenter"
+            android:contentDescription="Notifications"/>
     </LinearLayout>
-
-    <!-- SCROLLABLE CONTENT -->
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/dashboardScroll"
@@ -102,12 +86,10 @@
             android:paddingTop="15dp"
             android:paddingBottom="24dp">
 
-            <!-- WELCOME -->
-
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Hello, Admin! 👋"
+                android:text="Hello, Admin!"
                 android:textColor="#10105F"
                 android:textSize="25sp"
                 android:textStyle="bold"/>
@@ -121,11 +103,10 @@
                 android:textColor="#514A91"
                 android:textSize="14sp"/>
 
-            <!-- LIVE QUEUE CARD -->
-
+            <!-- Live waiting count -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
-                android:layout_height="185dp"
+                android:layout_height="175dp"
                 android:layout_marginTop="22dp"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="4dp"
@@ -138,38 +119,20 @@
                     android:padding="18dp"
                     android:background="@drawable/bg_soft_card">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Live Queue Status"
-                            android:textColor="#17136F"
-                            android:textSize="16sp"
-                            android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="65dp"
-                            android:layout_height="28dp"
-                            android:background="@drawable/bg_stat_green"
-                            android:gravity="center"
-                            android:text="● Live"
-                            android:textColor="@color/flowq_success"
-                            android:textSize="11sp"
-                            android:textStyle="bold"/>
-
-                    </LinearLayout>
+                        android:text="Live Queue Status"
+                        android:textColor="#17136F"
+                        android:textSize="16sp"
+                        android:textStyle="bold"/>
 
                     <TextView
                         android:id="@+id/tvWaitingNow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="7dp"
-                        android:text="24"
+                        android:text="0"
                         android:textColor="#17136F"
                         android:textSize="49sp"
                         android:textStyle="bold"/>
@@ -180,21 +143,10 @@
                         android:text="Customers currently waiting"
                         android:textColor="#514A91"
                         android:textSize="13sp"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="Monitor and manage all active queues"
-                        android:textColor="#514A91"
-                        android:textSize="11sp"/>
-
                 </LinearLayout>
-
             </androidx.cardview.widget.CardView>
 
-            <!-- TODAY'S OVERVIEW -->
-
+            <!-- Overview -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -204,15 +156,11 @@
                 android:textSize="19sp"
                 android:textStyle="bold"/>
 
-            <!-- STATISTICS ROW -->
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="13dp"
                 android:orientation="horizontal">
-
-                <!-- CUSTOMERS -->
 
                 <androidx.cardview.widget.CardView
                     android:layout_width="0dp"
@@ -232,8 +180,9 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="👥"
-                            android:textSize="23sp"/>
+                            android:text="Customers"
+                            android:textColor="#514A91"
+                            android:textSize="12sp"/>
 
                         <TextView
                             android:id="@+id/tvCustomerCount"
@@ -241,21 +190,10 @@
                             android:layout_height="wrap_content"
                             android:text="0"
                             android:textColor="#17136F"
-                            android:textSize="25sp"
+                            android:textSize="27sp"
                             android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Customers"
-                            android:textColor="#514A91"
-                            android:textSize="12sp"/>
-
                     </LinearLayout>
-
                 </androidx.cardview.widget.CardView>
-
-                <!-- SERVED -->
 
                 <androidx.cardview.widget.CardView
                     android:layout_width="0dp"
@@ -275,35 +213,23 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="✓"
-                            android:textColor="@color/flowq_success"
-                            android:textSize="27sp"
-                            android:textStyle="bold"/>
+                            android:text="Served Today"
+                            android:textColor="#514A91"
+                            android:textSize="12sp"/>
 
                         <TextView
                             android:id="@+id/tvServedToday"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="86"
+                            android:text="0"
                             android:textColor="#17136F"
-                            android:textSize="25sp"
+                            android:textSize="27sp"
                             android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Served Today"
-                            android:textColor="#514A91"
-                            android:textSize="12sp"/>
-
                     </LinearLayout>
-
                 </androidx.cardview.widget.CardView>
-
             </LinearLayout>
 
-            <!-- QUICK ACTIONS -->
-
+            <!-- Quick actions -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -313,15 +239,11 @@
                 android:textSize="19sp"
                 android:textStyle="bold"/>
 
-            <!-- FIRST ROW -->
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="13dp"
                 android:orientation="horizontal">
-
-                <!-- QUEUE MANAGEMENT -->
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/btnQueueManagement"
@@ -352,24 +274,12 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
                             android:text="Manage Queues"
                             android:textColor="#17136F"
                             android:textSize="14sp"
                             android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Serve customers"
-                            android:textColor="#77718F"
-                            android:textSize="11sp"/>
-
                     </LinearLayout>
-
                 </androidx.cardview.widget.CardView>
-
-                <!-- ANALYTICS -->
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/btnAnalytics"
@@ -400,34 +310,19 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
                             android:text="Analytics"
                             android:textColor="#17136F"
                             android:textSize="14sp"
                             android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="View performance"
-                            android:textColor="#77718F"
-                            android:textSize="11sp"/>
-
                     </LinearLayout>
-
                 </androidx.cardview.widget.CardView>
-
             </LinearLayout>
-
-            <!-- SECOND ROW -->
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="13dp"
                 android:orientation="horizontal">
-
-                <!-- REFRESH -->
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/btnRefresh"
@@ -458,24 +353,12 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
                             android:text="Refresh Data"
                             android:textColor="#17136F"
                             android:textSize="14sp"
                             android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Update dashboard"
-                            android:textColor="#77718F"
-                            android:textSize="11sp"/>
-
                     </LinearLayout>
-
                 </androidx.cardview.widget.CardView>
-
-                <!-- MANAGE ALL -->
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/btnManageAllQueues"
@@ -506,27 +389,15 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
                             android:text="All Queues"
                             android:textColor="#17136F"
                             android:textSize="14sp"
                             android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Manage services"
-                            android:textColor="#77718F"
-                            android:textSize="11sp"/>
-
                     </LinearLayout>
-
                 </androidx.cardview.widget.CardView>
-
             </LinearLayout>
 
-            <!-- COUNTER OVERVIEW -->
-
+            <!-- Counter overview -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -540,252 +411,113 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Current status of your service counters"
+                android:text="Current waiting customers by service"
                 android:textColor="#514A91"
                 android:textSize="12sp"/>
-
-            <!-- COUNTER 01 -->
 
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="13dp"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="3dp"
                 app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:padding="16dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical">
+                        android:layout_weight="1"
+                        android:text="Counter 01 - General Service"
+                        android:textColor="#17136F"
+                        android:textSize="13sp"
+                        android:textStyle="bold"/>
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Counter 01"
-                                android:textColor="#17136F"
-                                android:textSize="15sp"
-                                android:textStyle="bold"/>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
-                                android:text="General Service"
-                                android:textColor="#77718F"
-                                android:textSize="11sp"/>
-
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/tvCounterOneWaiting"
-                            android:layout_width="85dp"
-                            android:layout_height="wrap_content"
-                            android:gravity="center"
-                            android:text="08 waiting"
-                            android:textColor="#17136F"
-                            android:textSize="12sp"
-                            android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="63dp"
-                            android:layout_height="27dp"
-                            android:background="@drawable/bg_stat_green"
-                            android:gravity="center"
-                            android:text="● Active"
-                            android:textColor="@color/flowq_success"
-                            android:textSize="10sp"/>
-
-                    </LinearLayout>
-
-                    <ProgressBar
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="7dp"
-                        android:layout_marginTop="13dp"
-                        android:max="100"
-                        android:progress="60"
-                        android:progressTint="@color/flowq_blue"
-                        android:progressBackgroundTint="#E9E7F5"/>
-
+                    <TextView
+                        android:id="@+id/tvCounterOneWaiting"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0 waiting"
+                        android:textColor="#6138D8"
+                        android:textStyle="bold"/>
                 </LinearLayout>
-
             </androidx.cardview.widget.CardView>
-
-            <!-- COUNTER 02 -->
 
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="11dp"
-                app:cardCornerRadius="20dp"
+                android:layout_marginTop="10dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="3dp"
                 app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:padding="16dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical">
+                        android:layout_weight="1"
+                        android:text="Counter 02 - Document Verification"
+                        android:textColor="#17136F"
+                        android:textSize="13sp"
+                        android:textStyle="bold"/>
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Counter 02"
-                                android:textColor="#17136F"
-                                android:textSize="15sp"
-                                android:textStyle="bold"/>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
-                                android:text="Document Verification"
-                                android:textColor="#77718F"
-                                android:textSize="11sp"/>
-
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/tvCounterTwoWaiting"
-                            android:layout_width="85dp"
-                            android:layout_height="wrap_content"
-                            android:gravity="center"
-                            android:text="10 waiting"
-                            android:textColor="#17136F"
-                            android:textSize="12sp"
-                            android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="63dp"
-                            android:layout_height="27dp"
-                            android:background="@drawable/bg_stat_green"
-                            android:gravity="center"
-                            android:text="● Active"
-                            android:textColor="@color/flowq_success"
-                            android:textSize="10sp"/>
-
-                    </LinearLayout>
-
-                    <ProgressBar
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="7dp"
-                        android:layout_marginTop="13dp"
-                        android:max="100"
-                        android:progress="48"
-                        android:progressTint="@color/flowq_blue"
-                        android:progressBackgroundTint="#E9E7F5"/>
-
+                    <TextView
+                        android:id="@+id/tvCounterTwoWaiting"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0 waiting"
+                        android:textColor="#6138D8"
+                        android:textStyle="bold"/>
                 </LinearLayout>
-
             </androidx.cardview.widget.CardView>
-
-            <!-- COUNTER 03 -->
 
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="11dp"
-                app:cardCornerRadius="20dp"
+                android:layout_marginTop="10dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="3dp"
                 app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:padding="16dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical">
+                        android:layout_weight="1"
+                        android:text="Counter 03 - Customer Support"
+                        android:textColor="#17136F"
+                        android:textSize="13sp"
+                        android:textStyle="bold"/>
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Counter 03"
-                                android:textColor="#17136F"
-                                android:textSize="15sp"
-                                android:textStyle="bold"/>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
-                                android:text="Customer Support"
-                                android:textColor="#77718F"
-                                android:textSize="11sp"/>
-
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/tvCounterThreeWaiting"
-                            android:layout_width="85dp"
-                            android:layout_height="wrap_content"
-                            android:gravity="center"
-                            android:text="06 waiting"
-                            android:textColor="#17136F"
-                            android:textSize="12sp"
-                            android:textStyle="bold"/>
-
-                        <TextView
-                            android:layout_width="63dp"
-                            android:layout_height="27dp"
-                            android:background="@drawable/bg_stat_pink"
-                            android:gravity="center"
-                            android:text="● Paused"
-                            android:textColor="#D98225"
-                            android:textSize="10sp"/>
-
-                    </LinearLayout>
-
-                    <ProgressBar
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="7dp"
-                        android:layout_marginTop="13dp"
-                        android:max="100"
-                        android:progress="25"
-                        android:progressTint="@color/flowq_blue"
-                        android:progressBackgroundTint="#E9E7F5"/>
-
+                    <TextView
+                        android:id="@+id/tvCounterThreeWaiting"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0 waiting"
+                        android:textColor="#6138D8"
+                        android:textStyle="bold"/>
                 </LinearLayout>
-
             </androidx.cardview.widget.CardView>
 
-            <!-- RECENT ACTIVITY -->
-
+            <!-- Recent activity -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -810,22 +542,14 @@
                     android:padding="16dp">
 
                     <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Latest system updates"
-                        android:textColor="#77718F"
-                        android:textSize="12sp"/>
-
-                    <TextView
                         android:id="@+id/tvNoRecentActivity"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:padding="22dp"
                         android:gravity="center"
-                        android:text="No recent activity yet"
+                        android:text="No recent activity yet."
                         android:textColor="#77718F"
-                        android:textSize="12sp"
-                        android:visibility="visible"/>
+                        android:textSize="12sp"/>
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rvRecentActivity"
@@ -835,15 +559,12 @@
                         android:nestedScrollingEnabled="false"
                         android:overScrollMode="never"
                         android:visibility="gone"/>
-
                 </LinearLayout>
-
             </androidx.cardview.widget.CardView>
 
         </LinearLayout>
-
     </androidx.core.widget.NestedScrollView>
-    <!-- Fixed bottom navigation -->
+
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/adminBottomNavigation"
         android:layout_width="match_parent"
@@ -853,5 +574,6 @@
         app:itemIconTint="#6138D8"
         app:itemTextColor="#514A91"
         app:labelVisibilityMode="labeled"
-        app:elevation="8dp" />
+        app:elevation="8dp"/>
+
 </LinearLayout>

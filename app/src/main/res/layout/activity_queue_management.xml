@@ -12,7 +12,6 @@
         android:orientation="vertical"
         android:padding="18dp">
 
-        <!-- HEADER -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -49,6 +48,7 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/tvQueueLiveStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="32dp"
                 android:paddingHorizontal="12dp"
@@ -60,7 +60,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- PAGE TITLE -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -74,11 +73,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="5dp"
-            android:text="Monitor counters and manage customer flow."
+            android:text="Monitor service counters and manage customer flow."
             android:textColor="@color/flowq_secondary"
             android:textSize="13sp" />
 
-        <!-- OVERVIEW CARD -->
+        <!-- LIVE OVERVIEW -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -109,9 +108,10 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvTotalWaiting"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="24"
+                        android:text="—"
                         android:textColor="@color/white"
                         android:textSize="27sp"
                         android:textStyle="bold" />
@@ -133,13 +133,14 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:paddingStart="18dp"
+                    android:paddingStart="14dp"
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvTotalServedToday"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="12"
+                        android:text="—"
                         android:textColor="@color/white"
                         android:textSize="27sp"
                         android:textStyle="bold" />
@@ -161,13 +162,14 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:paddingStart="18dp"
+                    android:paddingStart="14dp"
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvActiveQueues"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="02"
+                        android:text="—"
                         android:textColor="@color/white"
                         android:textSize="27sp"
                         android:textStyle="bold" />
@@ -175,14 +177,14 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Active"
+                        android:text="Active queues"
                         android:textColor="#F0E8FF"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
-        <!-- SECTION HEADER -->
+        <!-- COUNTER HEADER -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -207,7 +209,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:text="Manage your running queues"
+                    android:text="Live queue status and controls"
                     android:textColor="@color/flowq_secondary"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -224,7 +226,7 @@
                 android:paddingHorizontal="12dp" />
         </LinearLayout>
 
-        <!-- COUNTER 01 -->
+        <!-- COUNTER 1 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -253,10 +255,11 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvCounterOneName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        android:text="General Service"
+                        android:text="Loading queue..."
                         android:textColor="@color/flowq_navy"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -264,11 +267,11 @@
 
                 <TextView
                     android:id="@+id/tvCounterOneStatus"
-                    android:layout_width="82dp"
+                    android:layout_width="90dp"
                     android:layout_height="30dp"
                     android:background="@drawable/bg_stat_green"
                     android:gravity="center"
-                    android:text="● Active"
+                    android:text="Loading"
                     android:textColor="@color/flowq_success"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -303,7 +306,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="08"
+                        android:text="—"
                         android:textColor="@color/flowq_navy"
                         android:textSize="23sp"
                         android:textStyle="bold" />
@@ -321,7 +324,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- COUNTER 02 -->
+        <!-- COUNTER 2 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -350,10 +353,11 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvCounterTwoName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        android:text="Verification"
+                        android:text="Loading queue..."
                         android:textColor="@color/flowq_navy"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -361,11 +365,11 @@
 
                 <TextView
                     android:id="@+id/tvCounterTwoStatus"
-                    android:layout_width="82dp"
+                    android:layout_width="90dp"
                     android:layout_height="30dp"
                     android:background="@drawable/bg_stat_green"
                     android:gravity="center"
-                    android:text="● Active"
+                    android:text="Loading"
                     android:textColor="@color/flowq_success"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -400,7 +404,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="10"
+                        android:text="—"
                         android:textColor="@color/flowq_navy"
                         android:textSize="23sp"
                         android:textStyle="bold" />
@@ -418,7 +422,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- COUNTER 03 -->
+        <!-- COUNTER 3 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -447,10 +451,11 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvCounterThreeName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        android:text="Customer Support"
+                        android:text="Loading queue..."
                         android:textColor="@color/flowq_navy"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -458,12 +463,12 @@
 
                 <TextView
                     android:id="@+id/tvCounterThreeStatus"
-                    android:layout_width="82dp"
+                    android:layout_width="90dp"
                     android:layout_height="30dp"
-                    android:background="@drawable/bg_stat_pink"
+                    android:background="@drawable/bg_stat_green"
                     android:gravity="center"
-                    android:text="● Paused"
-                    android:textColor="#D98225"
+                    android:text="Loading"
+                    android:textColor="@color/flowq_success"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -497,7 +502,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="06"
+                        android:text="—"
                         android:textColor="@color/flowq_navy"
                         android:textSize="23sp"
                         android:textStyle="bold" />
@@ -506,16 +511,16 @@
                 <Button
                     android:id="@+id/btnCounterThreePause"
                     android:layout_width="95dp"
-                    android:layout_height="42dp"
+                    android:layout_height="48dp"
                     android:background="@drawable/bg_outline_button"
-                    android:text="Resume"
+                    android:text="Pause"
                     android:textAllCaps="false"
                     android:textColor="@color/flowq_purple"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- QUEUE ACTIONS -->
+        <!-- QUICK ACTIONS -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -529,7 +534,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Keep customer flow moving smoothly."
+            android:text="Manage the next customer in the queue."
             android:textColor="@color/flowq_secondary"
             android:textSize="12sp" />
 
@@ -539,7 +544,7 @@
             android:layout_height="52dp"
             android:layout_marginTop="15dp"
             android:background="@drawable/bg_primary_button"
-            android:text="✓   Serve Next Customer   →"
+            android:text="Serve Next Customer"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textSize="14sp"
@@ -551,12 +556,11 @@
             android:layout_height="48dp"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_outline_button"
-            android:text="+   Add Customer"
+            android:text="+ Add Walk-in Customer"
             android:textAllCaps="false"
             android:textColor="@color/flowq_purple"
             android:textSize="13sp" />
 
-        <!-- FOOTER -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

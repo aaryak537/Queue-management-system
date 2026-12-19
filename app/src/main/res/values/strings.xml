@@ -6,4 +6,9 @@
     <string name="analytics_ai_insights">AI Insights</string>
     <string name="analytics_ai">AI Analytics</string>
 
+
+    <string name="flowq_tagline">Skip the Wait. FlowSmarter.</string>
+    <string name="loading">Loading...</string>
+    <string name="loading_value">—</string>
+
 </resources>

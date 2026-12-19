@@ -36,6 +36,9 @@
                     android:pathPrefix="/__/auth/links" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".AdminNotificationActivity"
+            android:exported="false" />
         <activity android:name=".TermsActivity" />
         <activity android:name=".PhoneAuthActivity" />
         <activity android:name=".ForgotPasswordActivity" />
@@ -60,6 +63,7 @@
         <activity android:name=".MarketplaceActivity" />
         <activity android:name=".ExploreActivity" />
         <activity android:name=".MyQueueActivity" />
+        <activity android:name=".CustomerManagementActivity" />
     </application>
 
 </manifest>

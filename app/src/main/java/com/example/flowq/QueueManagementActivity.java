@@ -25,6 +25,7 @@ import com.google.firebase.database.MutableData;
 import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
 
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -34,6 +35,14 @@ public class QueueManagementActivity extends AppCompatActivity {
     private DatabaseReference rootRef;
     private DatabaseReference queuesRef;
     private DatabaseReference tokensRef;
+
+    private TextView tvTotalWaiting;
+    private TextView tvTotalServedToday;
+    private TextView tvActiveQueues;
+
+    private TextView tvCounterOneName;
+    private TextView tvCounterTwoName;
+    private TextView tvCounterThreeName;
 
     private TextView tvCounterOneWaiting;
     private TextView tvCounterTwoWaiting;
@@ -85,13 +94,18 @@ public class QueueManagementActivity extends AppCompatActivity {
 
         initializeViews();
         setupListeners();
+        showLoadingValues();
     }
 
-    // --------------------------------------------------
-    // INITIALIZE VIEWS
-    // --------------------------------------------------
-
     private void initializeViews() {
+
+        tvTotalWaiting = findViewById(R.id.tvTotalWaiting);
+        tvTotalServedToday = findViewById(R.id.tvTotalServedToday);
+        tvActiveQueues = findViewById(R.id.tvActiveQueues);
+
+        tvCounterOneName = findViewById(R.id.tvCounterOneName);
+        tvCounterTwoName = findViewById(R.id.tvCounterTwoName);
+        tvCounterThreeName = findViewById(R.id.tvCounterThreeName);
 
         tvCounterOneWaiting = findViewById(R.id.tvCounterOneWaiting);
         tvCounterTwoWaiting = findViewById(R.id.tvCounterTwoWaiting);
@@ -108,6 +122,16 @@ public class QueueManagementActivity extends AppCompatActivity {
         btnServe = findViewById(R.id.btnServe);
         btnAddCustomer = findViewById(R.id.btnAddCustomer);
         btnAddCustomerBottom = findViewById(R.id.btnAddCustomerBottom);
+    }
+
+    private void showLoadingValues() {
+        tvTotalWaiting.setText("—");
+        tvTotalServedToday.setText("—");
+        tvActiveQueues.setText("—");
+
+        tvCounterOneWaiting.setText("—");
+        tvCounterTwoWaiting.setText("—");
+        tvCounterThreeWaiting.setText("—");
     }
 
     private void setupListeners() {
@@ -170,7 +194,6 @@ public class QueueManagementActivity extends AppCompatActivity {
         detachQueueListener();
 
         queueListener = new ValueEventListener() {
-
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
 
@@ -208,8 +231,10 @@ public class QueueManagementActivity extends AppCompatActivity {
                     queuePaused.put(counter, paused);
                 }
 
+                updateCounterNames();
                 updateAllCounterStatuses();
                 updateWaitingCounts();
+                updateOverview();
             }
 
             @Override
@@ -226,13 +251,13 @@ public class QueueManagementActivity extends AppCompatActivity {
         detachTokenListener();
 
         tokenListener = new ValueEventListener() {
-
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
 
                 latestTokens = snapshot;
 
                 updateWaitingCounts();
+                updateOverview();
                 restoreServingToken();
             }
 
@@ -300,7 +325,7 @@ public class QueueManagementActivity extends AppCompatActivity {
             String value = queue.child(field).getValue(String.class);
 
             if (value != null && !value.trim().isEmpty()) {
-                return value;
+                return value.trim();
             }
         }
 
@@ -356,8 +381,34 @@ public class QueueManagementActivity extends AppCompatActivity {
                 || status.equalsIgnoreCase("Next"));
     }
 
+    private void updateCounterNames() {
+
+        setCounterName(tvCounterOneName, 1);
+        setCounterName(tvCounterTwoName, 2);
+        setCounterName(tvCounterThreeName, 3);
+    }
+
+    private void setCounterName(TextView view, int counter) {
+
+        String queueId = queueIds.get(counter);
+
+        if (queueId == null || latestQueues == null) {
+            view.setText("No queue assigned");
+            return;
+        }
+
+        DataSnapshot queue = latestQueues.child(queueId);
+        String name = getQueueName(queue);
+
+        if (name == null) {
+            name = "Service Queue";
+        }
+
+        view.setText(name);
+    }
+
     // --------------------------------------------------
-    // LIVE WAITING COUNTS
+    // LIVE COUNTS
     // --------------------------------------------------
 
     private void updateWaitingCounts() {
@@ -380,19 +431,7 @@ public class QueueManagementActivity extends AppCompatActivity {
                 String queueId =
                         token.child("queueId").getValue(String.class);
 
-                int counter = 0;
-
-                if (queueId != null) {
-
-                    for (Map.Entry<Integer, String> entry :
-                            queueIds.entrySet()) {
-
-                        if (queueId.equals(entry.getValue())) {
-                            counter = entry.getKey();
-                            break;
-                        }
-                    }
-                }
+                int counter = getCounterFromQueueId(queueId);
 
                 if (counter == 0) {
 
@@ -415,10 +454,92 @@ public class QueueManagementActivity extends AppCompatActivity {
         tvCounterOneWaiting.setText(String.valueOf(general));
         tvCounterTwoWaiting.setText(String.valueOf(verification));
         tvCounterThreeWaiting.setText(String.valueOf(support));
+
+        tvTotalWaiting.setText(
+                String.valueOf(general + verification + support)
+        );
+    }
+
+    private int getCounterFromQueueId(String queueId) {
+
+        if (queueId == null) {
+            return 0;
+        }
+
+        for (Map.Entry<Integer, String> entry : queueIds.entrySet()) {
+
+            if (queueId.equals(entry.getValue())) {
+                return entry.getKey();
+            }
+        }
+
+        return 0;
+    }
+
+    private void updateOverview() {
+
+        if (latestQueues == null || latestTokens == null) {
+            return;
+        }
+
+        int active = 0;
+        int servedToday = 0;
+
+        for (DataSnapshot queue : latestQueues.getChildren()) {
+            if (isQueueActive(queue)) {
+                active++;
+            }
+        }
+
+        long startOfDay = getStartOfToday();
+
+        for (DataSnapshot token : latestTokens.getChildren()) {
+
+            String status =
+                    token.child("status").getValue(String.class);
+
+            if (status == null
+                    || !(status.equalsIgnoreCase("Served")
+                    || status.equalsIgnoreCase("Completed"))) {
+                continue;
+            }
+
+            Long completedAt =
+                    token.child("completedAt").getValue(Long.class);
+
+            if (completedAt == null) {
+                completedAt =
+                        token.child("servedAt").getValue(Long.class);
+            }
+
+            if (completedAt == null) {
+                completedAt =
+                        token.child("createdAt").getValue(Long.class);
+            }
+
+            if (completedAt != null && completedAt >= startOfDay) {
+                servedToday++;
+            }
+        }
+
+        tvActiveQueues.setText(String.valueOf(active));
+        tvTotalServedToday.setText(String.valueOf(servedToday));
+    }
+
+    private long getStartOfToday() {
+
+        Calendar calendar = Calendar.getInstance();
+
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+
+        return calendar.getTimeInMillis();
     }
 
     // --------------------------------------------------
-    // PAUSE / RESUME QUEUE
+    // QUEUE PAUSE / RESUME
     // --------------------------------------------------
 
     private void toggleQueue(final int counter) {
@@ -491,11 +612,9 @@ public class QueueManagementActivity extends AppCompatActivity {
         if (counter == 1) {
             statusView = tvCounterOneStatus;
             actionButton = btnCounterOnePause;
-
         } else if (counter == 2) {
             statusView = tvCounterTwoStatus;
             actionButton = btnCounterTwoPause;
-
         } else {
             statusView = tvCounterThreeStatus;
             actionButton = btnCounterThreePause;
@@ -504,6 +623,9 @@ public class QueueManagementActivity extends AppCompatActivity {
         if (!queueIds.containsKey(counter)) {
 
             statusView.setText("● No Queue");
+            statusView.setTextColor(0xFF777777);
+            statusView.setBackgroundResource(R.drawable.bg_outline_button);
+
             actionButton.setText("Unavailable");
             actionButton.setEnabled(false);
             return;
@@ -527,6 +649,24 @@ public class QueueManagementActivity extends AppCompatActivity {
             statusView.setBackgroundResource(R.drawable.bg_stat_green);
             actionButton.setText("Pause");
         }
+    }
+
+    private boolean isQueueActive(DataSnapshot queue) {
+
+        Boolean active =
+                queue.child("isActive").getValue(Boolean.class);
+
+        if (active != null) {
+            return active;
+        }
+
+        String status =
+                queue.child("status").getValue(String.class);
+
+        return status == null
+                || (!status.equalsIgnoreCase("paused")
+                && !status.equalsIgnoreCase("closed")
+                && !status.equalsIgnoreCase("inactive"));
     }
 
     // --------------------------------------------------
@@ -719,24 +859,6 @@ public class QueueManagementActivity extends AppCompatActivity {
                 });
     }
 
-    private boolean isQueueActive(DataSnapshot queue) {
-
-        Boolean active =
-                queue.child("isActive").getValue(Boolean.class);
-
-        if (active != null) {
-            return active;
-        }
-
-        String status =
-                queue.child("status").getValue(String.class);
-
-        return status == null
-                || (!status.equalsIgnoreCase("paused")
-                && !status.equalsIgnoreCase("closed")
-                && !status.equalsIgnoreCase("inactive"));
-    }
-
     private void setCurrentServingToken(DataSnapshot token) {
 
         currentServingTokenId = token.getKey();
@@ -755,7 +877,7 @@ public class QueueManagementActivity extends AppCompatActivity {
         }
 
         btnServe.setText(
-                "✓  Mark " + currentServingNumber + " Served"
+                "Mark " + currentServingNumber + " Served"
         );
     }
 
@@ -849,7 +971,7 @@ public class QueueManagementActivity extends AppCompatActivity {
         currentServingUid = null;
         currentServingNumber = null;
 
-        btnServe.setText("✓   Serve Next Customer   →");
+        btnServe.setText("Serve Next Customer");
     }
 
     // --------------------------------------------------
@@ -957,10 +1079,7 @@ public class QueueManagementActivity extends AppCompatActivity {
                 .setTitle("Add Walk-in Customer")
                 .setMessage("Enter the customer's name.")
                 .setView(input)
-                .setNegativeButton(
-                        "Cancel",
-                        null
-                )
+                .setNegativeButton("Cancel", null)
                 .setPositiveButton(
                         "Create Token",
                         new DialogInterface.OnClickListener() {
@@ -1039,11 +1158,7 @@ public class QueueManagementActivity extends AppCompatActivity {
                     return;
                 }
 
-                saveWalkInToken(
-                        queueId,
-                        customerName,
-                        number
-                );
+                saveWalkInToken(queueId, customerName, number);
             }
         });
     }

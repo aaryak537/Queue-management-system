@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/flowq_bg"
+    android:padding="18dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:src="@drawable/logo_app"
+            android:contentDescription="FlowQ Logo"/>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="FlowQ"
+                android:textColor="@color/flowq_navy"
+                android:textSize="21sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ADMIN CONSOLE"
+                android:textColor="@color/flowq_secondary"
+                android:textSize="9sp"
+                android:letterSpacing="0.12"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvCustomerLiveStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:background="@drawable/bg_stat_green"
+            android:text="● Live"
+            android:textColor="@color/flowq_success"
+            android:textSize="11sp"
+            android:textStyle="bold"/>
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="25dp"
+        android:text="Customer Management"
+        android:textColor="@color/flowq_navy"
+        android:textSize="25sp"
+        android:textStyle="bold"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:text="View and search registered FlowQ customers."
+        android:textColor="@color/flowq_secondary"
+        android:textSize="13sp"/>
+
+    <!-- CUSTOMER COUNT -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:padding="18dp"
+        android:orientation="vertical"
+        android:background="@drawable/bg_primary_button">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="REGISTERED CUSTOMERS"
+            android:textColor="#F0E8FF"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08"/>
+
+        <TextView
+            android:id="@+id/tvCustomerTotal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:text="—"
+            android:textColor="@color/white"
+            android:textSize="30sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvCustomerCountDescription"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Loading customer records..."
+            android:textColor="#F0E8FF"
+            android:textSize="11sp"/>
+    </LinearLayout>
+
+    <!-- SEARCH -->
+    <EditText
+        android:id="@+id/etSearchCustomer"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_marginTop="20dp"
+        android:paddingHorizontal="15dp"
+        android:background="@drawable/bg_outline_button"
+        android:hint="Search name, email or phone"
+        android:singleLine="true"
+        android:inputType="text"
+        android:textColor="@color/flowq_navy"
+        android:textColorHint="@color/flowq_secondary"
+        android:textSize="13sp"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Customers"
+            android:textColor="@color/flowq_navy"
+            android:textSize="18sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvVisibleCustomerCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0 results"
+            android:textColor="@color/flowq_secondary"
+            android:textSize="11sp"/>
+    </LinearLayout>
+
+    <!-- CUSTOMER LIST -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="12dp">
+
+        <ScrollView
+            android:id="@+id/customerScrollView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/customerListContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"/>
+        </ScrollView>
+
+        <TextView
+            android:id="@+id/tvCustomerEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="25dp"
+            android:text="No customers found."
+            android:textColor="@color/flowq_secondary"
+            android:textSize="14sp"
+            android:visibility="gone"/>
+    </FrameLayout>
+
+</LinearLayout>

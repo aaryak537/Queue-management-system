@@ -1,6 +1,7 @@
 package com.example.flowq;
 
 import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
@@ -12,6 +13,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
@@ -84,6 +87,10 @@ public class QueueManagementActivity extends AppCompatActivity {
         setupListeners();
     }
 
+    // --------------------------------------------------
+    // INITIALIZE VIEWS
+    // --------------------------------------------------
+
     private void initializeViews() {
 
         tvCounterOneWaiting = findViewById(R.id.tvCounterOneWaiting);
@@ -105,14 +112,53 @@ public class QueueManagementActivity extends AppCompatActivity {
 
     private void setupListeners() {
 
-        btnCounterOnePause.setOnClickListener(v -> toggleQueue(1));
-        btnCounterTwoPause.setOnClickListener(v -> toggleQueue(2));
-        btnCounterThreePause.setOnClickListener(v -> toggleQueue(3));
+        btnCounterOnePause.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        toggleQueue(1);
+                    }
+                });
 
-        btnServe.setOnClickListener(v -> handleServeButton());
+        btnCounterTwoPause.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        toggleQueue(2);
+                    }
+                });
 
-        btnAddCustomer.setOnClickListener(v -> showAddCustomerDialog());
-        btnAddCustomerBottom.setOnClickListener(v -> showAddCustomerDialog());
+        btnCounterThreePause.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        toggleQueue(3);
+                    }
+                });
+
+        btnServe.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        handleServeButton();
+                    }
+                });
+
+        btnAddCustomer.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        showAddCustomerDialog();
+                    }
+                });
+
+        btnAddCustomerBottom.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        showAddCustomerDialog();
+                    }
+                });
     }
 
     // --------------------------------------------------
@@ -124,6 +170,7 @@ public class QueueManagementActivity extends AppCompatActivity {
         detachQueueListener();
 
         queueListener = new ValueEventListener() {
+
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
 
@@ -179,6 +226,7 @@ public class QueueManagementActivity extends AppCompatActivity {
         detachTokenListener();
 
         tokenListener = new ValueEventListener() {
+
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
 
@@ -294,18 +342,18 @@ public class QueueManagementActivity extends AppCompatActivity {
 
     private boolean isPausedStatus(String status) {
 
-        return status != null &&
-                (status.equalsIgnoreCase("paused")
-                        || status.equalsIgnoreCase("closed")
-                        || status.equalsIgnoreCase("inactive"));
+        return status != null
+                && (status.equalsIgnoreCase("paused")
+                || status.equalsIgnoreCase("closed")
+                || status.equalsIgnoreCase("inactive"));
     }
 
     private boolean isWaiting(String status) {
 
-        return status != null &&
-                (status.equalsIgnoreCase("Waiting")
-                        || status.equalsIgnoreCase("Pending")
-                        || status.equalsIgnoreCase("Next"));
+        return status != null
+                && (status.equalsIgnoreCase("Waiting")
+                || status.equalsIgnoreCase("Pending")
+                || status.equalsIgnoreCase("Next"));
     }
 
     // --------------------------------------------------
@@ -373,7 +421,7 @@ public class QueueManagementActivity extends AppCompatActivity {
     // PAUSE / RESUME QUEUE
     // --------------------------------------------------
 
-    private void toggleQueue(int counter) {
+    private void toggleQueue(final int counter) {
 
         if (operationInProgress) {
             return;
@@ -387,7 +435,7 @@ public class QueueManagementActivity extends AppCompatActivity {
         }
 
         boolean paused = Boolean.TRUE.equals(queuePaused.get(counter));
-        boolean newPaused = !paused;
+        final boolean newPaused = !paused;
 
         operationInProgress = true;
 
@@ -398,29 +446,34 @@ public class QueueManagementActivity extends AppCompatActivity {
 
         queuesRef.child(queueId)
                 .updateChildren(updates)
-                .addOnCompleteListener(task -> {
+                .addOnCompleteListener(
+                        new OnCompleteListener<Void>() {
+                            @Override
+                            public void onComplete(
+                                    @NonNull Task<Void> task) {
 
-                    operationInProgress = false;
+                                operationInProgress = false;
 
-                    if (!task.isSuccessful()) {
-                        showError("Unable to update queue.");
-                        return;
-                    }
+                                if (!task.isSuccessful()) {
+                                    showError("Unable to update queue.");
+                                    return;
+                                }
 
-                    queuePaused.put(counter, newPaused);
-                    updateCounterStatus(counter);
+                                queuePaused.put(counter, newPaused);
+                                updateCounterStatus(counter);
 
-                    String title = newPaused
-                            ? "Queue paused"
-                            : "Queue resumed";
+                                String title = newPaused
+                                        ? "Queue paused"
+                                        : "Queue resumed";
 
-                    logAction(
-                            title,
-                            "Counter " + counter + " was updated."
-                    );
+                                logAction(
+                                        title,
+                                        "Counter " + counter + " was updated."
+                                );
 
-                    showMessage(title);
-                });
+                                showMessage(title);
+                            }
+                        });
     }
 
     private void updateAllCounterStatuses() {
@@ -438,9 +491,11 @@ public class QueueManagementActivity extends AppCompatActivity {
         if (counter == 1) {
             statusView = tvCounterOneStatus;
             actionButton = btnCounterOnePause;
+
         } else if (counter == 2) {
             statusView = tvCounterTwoStatus;
             actionButton = btnCounterTwoPause;
+
         } else {
             statusView = tvCounterThreeStatus;
             actionButton = btnCounterThreePause;
@@ -505,7 +560,8 @@ public class QueueManagementActivity extends AppCompatActivity {
             String status =
                     token.child("status").getValue(String.class);
 
-            if (status == null || !status.equalsIgnoreCase("Serving")) {
+            if (status == null
+                    || !status.equalsIgnoreCase("Serving")) {
                 continue;
             }
 
@@ -626,20 +682,28 @@ public class QueueManagementActivity extends AppCompatActivity {
                         btnServe.setEnabled(true);
 
                         if (error != null || !committed) {
-                            showMessage("Token changed or could not be served. Refresh and try again.");
+                            showMessage(
+                                    "Token changed or could not be served. "
+                                            + "Refresh and try again."
+                            );
                             return;
                         }
 
                         setCurrentServingToken(snapshot);
+
                         syncUserTokenStatus(snapshot, "Serving");
 
-                        String uid = currentServingUid;
+                        if (currentServingQueueId != null) {
+                            QueueHelper.updateQueueStatistics(
+                                    currentServingQueueId
+                            );
+                        }
 
                         QueueHelper.sendNotification(
-                                uid,
+                                currentServingUid,
                                 "It's your turn!",
-                                "Please proceed to the service counter. Token "
-                                        + currentServingNumber,
+                                "Please proceed to the service counter. "
+                                        + "Token " + currentServingNumber,
                                 "Queue"
                         );
 
@@ -648,20 +712,24 @@ public class QueueManagementActivity extends AppCompatActivity {
                                 "Now serving token " + currentServingNumber
                         );
 
-                        showMessage("Now serving " + currentServingNumber);
+                        showMessage(
+                                "Now serving " + currentServingNumber
+                        );
                     }
                 });
     }
 
     private boolean isQueueActive(DataSnapshot queue) {
 
-        Boolean active = queue.child("isActive").getValue(Boolean.class);
+        Boolean active =
+                queue.child("isActive").getValue(Boolean.class);
 
         if (active != null) {
             return active;
         }
 
-        String status = queue.child("status").getValue(String.class);
+        String status =
+                queue.child("status").getValue(String.class);
 
         return status == null
                 || (!status.equalsIgnoreCase("paused")
@@ -686,7 +754,9 @@ public class QueueManagementActivity extends AppCompatActivity {
             currentServingNumber = "Current token";
         }
 
-        btnServe.setText("✓  Mark " + currentServingNumber + " Served");
+        btnServe.setText(
+                "✓  Mark " + currentServingNumber + " Served"
+        );
     }
 
     private void markCurrentCustomerServed() {
@@ -712,8 +782,8 @@ public class QueueManagementActivity extends AppCompatActivity {
                                 currentData.child("status")
                                         .getValue(String.class);
 
-                        if (status == null ||
-                                !status.equalsIgnoreCase("Serving")) {
+                        if (status == null
+                                || !status.equalsIgnoreCase("Serving")) {
                             return Transaction.abort();
                         }
 
@@ -738,12 +808,11 @@ public class QueueManagementActivity extends AppCompatActivity {
                             return;
                         }
 
-                        syncUserTokenStatus(snapshot, "Served");
-
                         String completedNumber = currentServingNumber;
                         String completedQueue = currentServingQueueId;
-
                         String uid = currentServingUid;
+
+                        syncUserTokenStatus(snapshot, "Served");
 
                         QueueHelper.sendNotification(
                                 uid,
@@ -761,10 +830,14 @@ public class QueueManagementActivity extends AppCompatActivity {
                         clearCurrentServing();
 
                         if (completedQueue != null) {
-                            QueueHelper.updateQueueStatistics(completedQueue);
+                            QueueHelper.updateQueueStatistics(
+                                    completedQueue
+                            );
                         }
 
-                        showMessage("Token " + completedNumber + " completed.");
+                        showMessage(
+                                "Token " + completedNumber + " completed."
+                        );
                     }
                 });
     }
@@ -787,30 +860,75 @@ public class QueueManagementActivity extends AppCompatActivity {
             DataSnapshot token,
             String status) {
 
-        String uid = token.child("userId").getValue(String.class);
+        if (token == null) {
+            return;
+        }
+
+        String uid =
+                token.child("userId").getValue(String.class);
+
         String tokenId = token.getKey();
 
-        if (uid == null || tokenId == null || "walk-in".equals(uid)) {
+        if (uid == null
+                || uid.trim().isEmpty()
+                || tokenId == null
+                || "walk-in".equals(uid)) {
             return;
         }
 
         Map<String, Object> updates = new HashMap<>();
+
         updates.put(
                 "UserTokens/" + uid + "/" + tokenId + "/status",
                 status
         );
 
-        if ("Served".equals(status)) {
+        if ("Serving".equalsIgnoreCase(status)) {
+
+            Long servedAt =
+                    token.child("servedAt").getValue(Long.class);
+
+            if (servedAt == null) {
+                servedAt = System.currentTimeMillis();
+            }
+
+            updates.put(
+                    "UserTokens/" + uid + "/" + tokenId + "/servedAt",
+                    servedAt
+            );
+        }
+
+        if ("Served".equalsIgnoreCase(status)
+                || "Completed".equalsIgnoreCase(status)) {
+
+            Long completedAt =
+                    token.child("completedAt").getValue(Long.class);
+
+            if (completedAt == null) {
+                completedAt = System.currentTimeMillis();
+            }
+
             updates.put(
                     "UserTokens/" + uid + "/" + tokenId + "/completedAt",
-                    System.currentTimeMillis()
+                    completedAt
             );
         }
 
         rootRef.updateChildren(updates)
-                .addOnFailureListener(error ->
-                        showError("Token history sync failed: "
-                                + error.getMessage()));
+                .addOnCompleteListener(
+                        new OnCompleteListener<Void>() {
+                            @Override
+                            public void onComplete(
+                                    @NonNull Task<Void> task) {
+
+                                if (!task.isSuccessful()) {
+                                    showError(
+                                            "Token history sync failed: "
+                                                    + task.getException()
+                                    );
+                                }
+                            }
+                        });
     }
 
     // --------------------------------------------------
@@ -819,7 +937,9 @@ public class QueueManagementActivity extends AppCompatActivity {
 
     private void showAddCustomerDialog() {
 
-        if (latestQueues == null || latestQueues.getChildrenCount() == 0) {
+        if (latestQueues == null
+                || latestQueues.getChildrenCount() == 0) {
+
             showMessage("No queues available.");
             return;
         }
@@ -837,18 +957,29 @@ public class QueueManagementActivity extends AppCompatActivity {
                 .setTitle("Add Walk-in Customer")
                 .setMessage("Enter the customer's name.")
                 .setView(input)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Create Token", (dialog, which) -> {
+                .setNegativeButton(
+                        "Cancel",
+                        null
+                )
+                .setPositiveButton(
+                        "Create Token",
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(
+                                    DialogInterface dialog,
+                                    int which) {
 
-                    String name = input.getText().toString().trim();
+                                String name =
+                                        input.getText().toString().trim();
 
-                    if (name.isEmpty()) {
-                        showMessage("Enter customer name.");
-                        return;
-                    }
+                                if (name.isEmpty()) {
+                                    showMessage("Enter customer name.");
+                                    return;
+                                }
 
-                    createWalkInToken(name);
-                })
+                                createWalkInToken(name);
+                            }
+                        })
                 .show();
     }
 
@@ -858,7 +989,7 @@ public class QueueManagementActivity extends AppCompatActivity {
             return;
         }
 
-        String queueId = getFirstActiveQueueId();
+        final String queueId = getFirstActiveQueueId();
 
         if (queueId == null) {
             showMessage("No active queue available.");
@@ -908,7 +1039,11 @@ public class QueueManagementActivity extends AppCompatActivity {
                     return;
                 }
 
-                saveWalkInToken(queueId, customerName, number);
+                saveWalkInToken(
+                        queueId,
+                        customerName,
+                        number
+                );
             }
         });
     }
@@ -938,6 +1073,7 @@ public class QueueManagementActivity extends AppCompatActivity {
 
         if (tokenId == null) {
             operationInProgress = false;
+            showError("Unable to generate token ID.");
             return;
         }
 
@@ -949,7 +1085,8 @@ public class QueueManagementActivity extends AppCompatActivity {
             queueName = "Service Queue";
         }
 
-        String service = queue.child("service").getValue(String.class);
+        String service =
+                queue.child("service").getValue(String.class);
 
         if (service == null) {
             service = queueName;
@@ -978,34 +1115,47 @@ public class QueueManagementActivity extends AppCompatActivity {
 
         tokensRef.child(tokenId)
                 .setValue(token)
-                .addOnCompleteListener(task -> {
+                .addOnCompleteListener(
+                        new OnCompleteListener<Void>() {
+                            @Override
+                            public void onComplete(
+                                    @NonNull Task<Void> task) {
 
-                    operationInProgress = false;
+                                operationInProgress = false;
 
-                    if (!task.isSuccessful()) {
-                        showError("Unable to create walk-in token: "
-                                + task.getException());
-                        return;
-                    }
+                                if (!task.isSuccessful()) {
+                                    showError(
+                                            "Unable to create walk-in token: "
+                                                    + task.getException()
+                                    );
+                                    return;
+                                }
 
-                    QueueHelper.updateQueueStatistics(queueId);
+                                QueueHelper.updateQueueStatistics(queueId);
 
-                    logAction(
-                            "Walk-in customer added",
-                            customerName + " received token " + tokenNumber
-                    );
+                                logAction(
+                                        "Walk-in customer added",
+                                        customerName + " received token "
+                                                + tokenNumber
+                                );
 
-                    showMessage("Created token " + tokenNumber);
-                });
+                                showMessage(
+                                        "Created token " + tokenNumber
+                                );
+                            }
+                        });
     }
 
     // --------------------------------------------------
     // ADMIN ACTIVITY LOG
     // --------------------------------------------------
 
-    private void logAction(String title, String description) {
+    private void logAction(
+            String title,
+            String description) {
 
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
 
         if (user == null) {
             return;

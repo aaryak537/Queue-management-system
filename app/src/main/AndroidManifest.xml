@@ -59,6 +59,7 @@
         <activity android:name=".HistoryActivity" />
         <activity android:name=".MarketplaceActivity" />
         <activity android:name=".ExploreActivity" />
+        <activity android:name=".MyQueueActivity" />
     </application>
 
 </manifest>

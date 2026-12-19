@@ -21,24 +21,26 @@ public final class QueueHelper {
             String type) {
 
         if (uid == null || uid.trim().isEmpty()
-                || "walk-in".equals(uid)) {
+                || "walk-in".equalsIgnoreCase(uid)) {
             return;
         }
 
-        DatabaseReference ref = FirebaseDatabase.getInstance()
-                .getReference("Notifications")
-                .child(uid)
-                .push();
+        DatabaseReference notificationRef =
+                FirebaseDatabase.getInstance()
+                        .getReference("Notifications")
+                        .child(uid)
+                        .push();
 
-        Map<String, Object> data = new HashMap<>();
-        data.put("notificationId", ref.getKey());
-        data.put("title", title);
-        data.put("message", message);
-        data.put("type", type);
-        data.put("timestamp", System.currentTimeMillis());
-        data.put("isRead", false);
+        Map<String, Object> notification = new HashMap<>();
 
-        ref.setValue(data);
+        notification.put("notificationId", notificationRef.getKey());
+        notification.put("title", title);
+        notification.put("message", message);
+        notification.put("type", type);
+        notification.put("timestamp", System.currentTimeMillis());
+        notification.put("isRead", false);
+
+        notificationRef.setValue(notification);
     }
 
     public static void logAdminAction(
@@ -50,18 +52,21 @@ public final class QueueHelper {
             return;
         }
 
-        DatabaseReference ref = FirebaseDatabase.getInstance()
-                .getReference("ActivityLogs")
-                .child(adminUid)
-                .push();
+        DatabaseReference logRef =
+                FirebaseDatabase.getInstance()
+                        .getReference("ActivityLogs")
+                        .child(adminUid)
+                        .push();
 
-        Map<String, Object> data = new HashMap<>();
-        data.put("title", title);
-        data.put("description", description);
-        data.put("timestamp", System.currentTimeMillis());
-        data.put("type", "Queue");
+        Map<String, Object> log = new HashMap<>();
 
-        ref.setValue(data);
+        log.put("logId", logRef.getKey());
+        log.put("title", title);
+        log.put("description", description);
+        log.put("timestamp", System.currentTimeMillis());
+        log.put("type", "Queue");
+
+        logRef.setValue(log);
     }
 
     public static void updateQueueStatistics(final String queueId) {
@@ -70,49 +75,63 @@ public final class QueueHelper {
             return;
         }
 
-        final DatabaseReference root = FirebaseDatabase.getInstance()
-                .getReference();
+        final DatabaseReference root =
+                FirebaseDatabase.getInstance().getReference();
 
         root.child("Tokens").addListenerForSingleValueEvent(
                 new ValueEventListener() {
+
                     @Override
                     public void onDataChange(DataSnapshot snapshot) {
 
                         int waiting = 0;
                         int serving = 0;
+                        int completed = 0;
+                        int cancelled = 0;
 
                         for (DataSnapshot token : snapshot.getChildren()) {
 
-                            String tokenQueueId = token.child("queueId")
-                                    .getValue(String.class);
+                            String tokenQueueId =
+                                    token.child("queueId")
+                                            .getValue(String.class);
 
                             if (!queueId.equals(tokenQueueId)) {
                                 continue;
                             }
 
-                            String status = token.child("status")
-                                    .getValue(String.class);
+                            String status =
+                                    token.child("status")
+                                            .getValue(String.class);
 
                             if (status == null) {
                                 continue;
                             }
 
-                            if (status.equalsIgnoreCase("Waiting")
-                                    || status.equalsIgnoreCase("Next")
-                                    || status.equalsIgnoreCase("Pending")) {
+                            if (isWaitingStatus(status)) {
                                 waiting++;
                             } else if (status.equalsIgnoreCase("Serving")) {
                                 serving++;
+                            } else if (status.equalsIgnoreCase("Served")
+                                    || status.equalsIgnoreCase("Completed")) {
+                                completed++;
+                            } else if (status.equalsIgnoreCase("Cancelled")) {
+                                cancelled++;
                             }
                         }
 
                         Map<String, Object> updates = new HashMap<>();
+
                         updates.put("peopleWaiting", waiting);
                         updates.put("waitingCount", waiting);
                         updates.put("currentWaiting", waiting);
                         updates.put("currentlyServing", serving);
+
+                        updates.put("completedCount", completed);
+                        updates.put("cancelledCount", cancelled);
+
                         updates.put("estimatedWait", waiting * 5);
                         updates.put("estimatedWaitTime", waiting * 5);
+
                         updates.put("updatedAt", System.currentTimeMillis());
 
                         root.child("Queues")
@@ -122,8 +141,17 @@ public final class QueueHelper {
 
                     @Override
                     public void onCancelled(DatabaseError error) {
+                        // Firebase permission or connection error.
                     }
                 }
         );
+    }
+
+    public static boolean isWaitingStatus(String status) {
+
+        return status != null
+                && (status.equalsIgnoreCase("Waiting")
+                || status.equalsIgnoreCase("Pending")
+                || status.equalsIgnoreCase("Next"));
     }
 }

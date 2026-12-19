@@ -1,5 +1,6 @@
 package com.example.flowq;
 
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.view.LayoutInflater;
@@ -15,24 +16,31 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.Locale;
 
-public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.HistoryViewHolder> {
+public class HistoryAdapter
+        extends RecyclerView.Adapter<HistoryAdapter.HistoryViewHolder> {
 
-    private ArrayList<HistoryActivity.QueueHistory> historyList;
+    private final ArrayList<HistoryActivity.QueueHistory> historyList =
+            new ArrayList<>();
 
-    public HistoryAdapter() {
-        historyList = new ArrayList<>();
-    }
+    public HistoryAdapter() {}
 
-    // Update history records
-    public void setData(ArrayList<HistoryActivity.QueueHistory> newList) {
-        historyList = new ArrayList<>(newList);
+    public void setData(
+            ArrayList<HistoryActivity.QueueHistory> newList) {
+
+        historyList.clear();
+
+        if (newList != null) {
+            historyList.addAll(newList);
+        }
+
         notifyDataSetChanged();
     }
 
     @NonNull
     @Override
     public HistoryViewHolder onCreateViewHolder(
-            @NonNull ViewGroup parent, int viewType) {
+            @NonNull ViewGroup parent,
+            int viewType) {
 
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_history, parent, false);
@@ -42,101 +50,146 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.HistoryV
 
     @Override
     public void onBindViewHolder(
-            @NonNull HistoryViewHolder holder, int position) {
+            @NonNull HistoryViewHolder holder,
+            int position) {
 
-        HistoryActivity.QueueHistory item = historyList.get(position);
+        HistoryActivity.QueueHistory item =
+                historyList.get(position);
 
-        // Shop name
-        holder.txtShopName.setText(
-                item.shopName != null ? item.shopName : "Unknown Shop"
+        String shopName = firstNonEmpty(
+                item.shopName,
+                item.organizationName,
+                "Unknown Shop"
         );
 
-        // Queue name
-        holder.txtQueueName.setText(
-                item.queueName != null ? item.queueName : "Queue"
+        String queueName = firstNonEmpty(
+                item.queueName,
+                item.serviceName,
+                "Queue"
         );
 
-        // Token number
-        holder.txtTokenNumber.setText(
-                item.tokenNumber != null ? item.tokenNumber : "--"
+        String tokenNumber = firstNonEmpty(
+                item.tokenNumber,
+                "--"
         );
 
-        // Queue status
-        String status = item.status != null
-                ? item.status.trim()
-                : "Unknown";
+        String status = firstNonEmpty(
+                item.status,
+                "Unknown"
+        );
 
+        holder.txtShopName.setText(shopName);
+        holder.txtQueueName.setText(queueName);
+        holder.txtTokenNumber.setText(tokenNumber);
         holder.txtStatus.setText(status);
 
-        // Status badge colors
+        updateStatusStyle(holder.txtStatus, status);
+        updateDate(holder.txtDate, item.createdAt > 0
+                ? item.createdAt : item.timestamp);
+
+        holder.itemView.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+
+                        String tokenId = item.tokenId;
+
+                        if (tokenId == null
+                                || tokenId.trim().isEmpty()) {
+                            return;
+                        }
+
+                        Intent intent = new Intent(
+                                view.getContext(),
+                                TokenActivity.class
+                        );
+
+                        intent.putExtra("tokenId", tokenId);
+                        intent.putExtra("queueId", item.queueId);
+
+                        view.getContext().startActivity(intent);
+                    }
+                }
+        );
+    }
+
+    private String firstNonEmpty(String... values) {
+
+        for (String value : values) {
+
+            if (value != null && !value.trim().isEmpty()) {
+                return value;
+            }
+        }
+
+        return "";
+    }
+
+    private void updateStatusStyle(
+            TextView textView,
+            String status) {
+
+        String background;
+        String foreground;
+
         if (status.equalsIgnoreCase("Served")
                 || status.equalsIgnoreCase("Completed")) {
 
-            setStatusStyle(
-                    holder.txtStatus,
-                    "#DDF7EF",
-                    "#119B80"
-            );
+            background = "#DDF7EF";
+            foreground = "#119B80";
 
         } else if (status.equalsIgnoreCase("Cancelled")) {
 
-            setStatusStyle(
-                    holder.txtStatus,
-                    "#FFE8E8",
-                    "#D94A4A"
-            );
+            background = "#FFE8E8";
+            foreground = "#D94A4A";
 
         } else if (status.equalsIgnoreCase("Waiting")
                 || status.equalsIgnoreCase("Active")
-                || status.equalsIgnoreCase("Pending")) {
+                || status.equalsIgnoreCase("Pending")
+                || status.equalsIgnoreCase("Next")) {
 
-            setStatusStyle(
-                    holder.txtStatus,
-                    "#FFF2D9",
-                    "#B7791F"
-            );
+            background = "#FFF2D9";
+            foreground = "#B7791F";
 
-        } else {
+        } else if (status.equalsIgnoreCase("Serving")) {
 
-            setStatusStyle(
-                    holder.txtStatus,
-                    "#E9EEF2",
-                    "#718795"
-            );
-        }
-
-        // Date formatting
-        if (item.createdAt > 0) {
-
-            SimpleDateFormat formatter =
-                    new SimpleDateFormat(
-                            "dd MMM yyyy, hh:mm a",
-                            Locale.getDefault()
-                    );
-
-            holder.txtDate.setText(
-                    formatter.format(new Date(item.createdAt))
-            );
+            background = "#EDE9FF";
+            foreground = "#6138D8";
 
         } else {
 
-            holder.txtDate.setText("Date unavailable");
+            background = "#E9EEF2";
+            foreground = "#718795";
         }
-    }
-
-    private void setStatusStyle(
-            TextView textView,
-            String backgroundColor,
-            String textColor) {
 
         textView.setBackgroundTintList(
                 ColorStateList.valueOf(
-                        Color.parseColor(backgroundColor)
+                        Color.parseColor(background)
                 )
         );
 
         textView.setTextColor(
-                Color.parseColor(textColor)
+                Color.parseColor(foreground)
+        );
+    }
+
+    private void updateDate(
+            TextView textView,
+            long timestamp) {
+
+        if (timestamp <= 0) {
+            textView.setText("Date unavailable");
+            return;
+        }
+
+        SimpleDateFormat formatter =
+                new SimpleDateFormat(
+                        "dd MMM yyyy, hh:mm a",
+                        Locale.getDefault()
+                );
+
+        textView.setText(
+                formatter.format(new Date(timestamp))
         );
     }
 
@@ -145,7 +198,6 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.HistoryV
         return historyList.size();
     }
 
-    // ViewHolder
     public static class HistoryViewHolder
             extends RecyclerView.ViewHolder {
 
@@ -155,14 +207,25 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.HistoryV
         TextView txtTokenNumber;
         TextView txtDate;
 
-        public HistoryViewHolder(@NonNull View itemView) {
+        public HistoryViewHolder(
+                @NonNull View itemView) {
+
             super(itemView);
 
-            txtShopName = itemView.findViewById(R.id.txtShopName);
-            txtQueueName = itemView.findViewById(R.id.txtQueueName);
-            txtStatus = itemView.findViewById(R.id.txtStatus);
-            txtTokenNumber = itemView.findViewById(R.id.txtTokenNumber);
-            txtDate = itemView.findViewById(R.id.txtDate);
+            txtShopName =
+                    itemView.findViewById(R.id.txtShopName);
+
+            txtQueueName =
+                    itemView.findViewById(R.id.txtQueueName);
+
+            txtStatus =
+                    itemView.findViewById(R.id.txtStatus);
+
+            txtTokenNumber =
+                    itemView.findViewById(R.id.txtTokenNumber);
+
+            txtDate =
+                    itemView.findViewById(R.id.txtDate);
         }
     }
 }

@@ -380,8 +380,6 @@ public class QueueDetailsActivity extends AppCompatActivity {
 
         Map<String, Object> history = new HashMap<>();
         history.put("tokenId", tokenId);
-        // Required by the UserTokens/{uid}/{tokenId} Firebase validation rule.
-        history.put("userId", uid);
         history.put("queueId", queueId);
         history.put("serviceId", queueId);
         history.put("tokenNumber", tokenNumber);

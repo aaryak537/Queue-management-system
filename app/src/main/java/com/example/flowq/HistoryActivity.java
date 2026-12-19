@@ -1,5 +1,7 @@
 package com.example.flowq;
 
+import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
@@ -7,7 +9,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.graphics.Color;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -41,14 +42,16 @@ public class HistoryActivity extends AppCompatActivity {
 
     private ImageView btnBack;
 
-    private FirebaseAuth auth;
     private DatabaseReference historyRef;
     private ValueEventListener historyListener;
 
-    private ArrayList<QueueHistory> historyList;
+    private final ArrayList<QueueHistory> historyList =
+            new ArrayList<>();
+
     private HistoryAdapter adapter;
 
     private String currentFilter = "All";
+    private boolean listenerAttached = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,20 +61,8 @@ public class HistoryActivity extends AppCompatActivity {
         initializeViews();
         setupRecyclerView();
         setupFilters();
-
-        if (!setupFirebase()) {
-            finish();
-            return;
-        }
-
-        btnBack.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
-
-        loadHistory();
+        setupBackButton();
+        setupFirebase();
     }
 
     private void initializeViews() {
@@ -90,8 +81,6 @@ public class HistoryActivity extends AppCompatActivity {
         txtEmptySubtitle = findViewById(R.id.txtEmptySubtitle);
 
         btnBack = findViewById(R.id.btnBack);
-
-        historyList = new ArrayList<>();
     }
 
     private void setupRecyclerView() {
@@ -104,33 +93,81 @@ public class HistoryActivity extends AppCompatActivity {
         recyclerHistory.setAdapter(adapter);
     }
 
-    private boolean setupFirebase() {
+    private void setupFirebase() {
 
-        auth = FirebaseAuth.getInstance();
-
-        if (auth.getCurrentUser() == null) {
-
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
             Toast.makeText(
                     this,
                     "Please login again.",
                     Toast.LENGTH_SHORT
             ).show();
 
-            return false;
+            finish();
+            return;
         }
 
-        String uid = auth.getCurrentUser().getUid();
+        String uid = FirebaseAuth.getInstance()
+                .getCurrentUser()
+                .getUid();
 
         historyRef = FirebaseDatabase.getInstance()
                 .getReference("UserTokens")
                 .child(uid);
-
-        return true;
     }
 
-    private void loadHistory() {
+    private void setupBackButton() {
 
-        if (historyRef == null) {
+        btnBack.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        finish();
+                    }
+                }
+        );
+    }
+
+    private void setupFilters() {
+
+        filterAll.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        currentFilter = "All";
+                        updateFilterUI();
+                        updateHistory();
+                    }
+                }
+        );
+
+        filterCompleted.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        currentFilter = "Completed";
+                        updateFilterUI();
+                        updateHistory();
+                    }
+                }
+        );
+
+        filterCancelled.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        currentFilter = "Cancelled";
+                        updateFilterUI();
+                        updateHistory();
+                    }
+                }
+        );
+
+        updateFilterUI();
+    }
+
+    private void attachHistoryListener() {
+
+        if (historyRef == null || listenerAttached) {
             return;
         }
 
@@ -151,31 +188,48 @@ public class HistoryActivity extends AppCompatActivity {
                     QueueHistory history =
                             item.getValue(QueueHistory.class);
 
-                    if (history != null) {
-
-                        history.tokenId = item.getKey();
-                        historyList.add(history);
+                    if (history == null) {
+                        continue;
                     }
+
+                    history.tokenId = item.getKey();
+
+                    // Keep compatibility with older records.
+                    if (history.queueName == null
+                            || history.queueName.trim().isEmpty()) {
+
+                        history.queueName = history.serviceName;
+                    }
+
+                    if (history.shopName == null
+                            || history.shopName.trim().isEmpty()) {
+
+                        history.shopName = history.organizationName;
+                    }
+
+                    if (history.createdAt <= 0) {
+                        history.createdAt = history.timestamp;
+                    }
+
+                    historyList.add(history);
                 }
 
-                // Latest records first
                 Collections.sort(
                         historyList,
                         new Comparator<QueueHistory>() {
                             @Override
                             public int compare(
-                                    QueueHistory a,
-                                    QueueHistory b) {
+                                    QueueHistory first,
+                                    QueueHistory second) {
 
                                 return Long.compare(
-                                        b.createdAt,
-                                        a.createdAt
+                                        second.createdAt,
+                                        first.createdAt
                                 );
                             }
                         }
                 );
 
-                // Total queues joined
                 txtTotalQueues.setText(
                         String.valueOf(historyList.size())
                 );
@@ -190,14 +244,11 @@ public class HistoryActivity extends AppCompatActivity {
                     @NonNull DatabaseError error) {
 
                 progressHistory.setVisibility(View.GONE);
-
                 recyclerHistory.setVisibility(View.GONE);
                 layoutEmpty.setVisibility(View.VISIBLE);
 
                 txtEmptyTitle.setText("Unable to load history");
-                txtEmptySubtitle.setText(
-                        error.getMessage()
-                );
+                txtEmptySubtitle.setText(error.getMessage());
 
                 Toast.makeText(
                         HistoryActivity.this,
@@ -208,41 +259,19 @@ public class HistoryActivity extends AppCompatActivity {
         };
 
         historyRef.addValueEventListener(historyListener);
+        listenerAttached = true;
     }
 
-    private void setupFilters() {
+    private void detachHistoryListener() {
 
-        filterAll.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
+        if (historyRef != null && historyListener != null
+                && listenerAttached) {
 
-                currentFilter = "All";
-                updateFilterUI();
-                updateHistory();
-            }
-        });
+            historyRef.removeEventListener(historyListener);
+        }
 
-        filterCompleted.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                currentFilter = "Completed";
-                updateFilterUI();
-                updateHistory();
-            }
-        });
-
-        filterCancelled.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                currentFilter = "Cancelled";
-                updateFilterUI();
-                updateHistory();
-            }
-        });
-
-        updateFilterUI();
+        historyListener = null;
+        listenerAttached = false;
     }
 
     private void updateFilterUI() {
@@ -258,12 +287,12 @@ public class HistoryActivity extends AppCompatActivity {
         filterCompleted.setTextColor(normalColor);
         filterCancelled.setTextColor(normalColor);
 
-        if (currentFilter.equals("All")) {
+        if ("All".equals(currentFilter)) {
 
             filterAll.setBackgroundResource(R.drawable.bg_selected);
             filterAll.setTextColor(selectedColor);
 
-        } else if (currentFilter.equals("Completed")) {
+        } else if ("Completed".equals(currentFilter)) {
 
             filterCompleted.setBackgroundResource(R.drawable.bg_selected);
             filterCompleted.setTextColor(selectedColor);
@@ -286,17 +315,16 @@ public class HistoryActivity extends AppCompatActivity {
                     ? ""
                     : item.status.trim();
 
-            if (currentFilter.equals("All")) {
+            if ("All".equals(currentFilter)) {
 
                 filteredList.add(item);
 
-            } else if (currentFilter.equals("Completed")
-                    && (status.equalsIgnoreCase("Served")
-                    || status.equalsIgnoreCase("Completed"))) {
+            } else if ("Completed".equals(currentFilter)
+                    && isCompleted(status)) {
 
                 filteredList.add(item);
 
-            } else if (currentFilter.equals("Cancelled")
+            } else if ("Cancelled".equals(currentFilter)
                     && status.equalsIgnoreCase("Cancelled")) {
 
                 filteredList.add(item);
@@ -313,7 +341,6 @@ public class HistoryActivity extends AppCompatActivity {
             if (historyList.isEmpty()) {
 
                 txtEmptyTitle.setText("No queue history yet");
-
                 txtEmptySubtitle.setText(
                         "Your joined queues will appear here."
                 );
@@ -321,7 +348,6 @@ public class HistoryActivity extends AppCompatActivity {
             } else {
 
                 txtEmptyTitle.setText("No matching queues");
-
                 txtEmptySubtitle.setText(
                         "Try selecting another filter."
                 );
@@ -334,27 +360,47 @@ public class HistoryActivity extends AppCompatActivity {
         }
     }
 
+    private boolean isCompleted(String status) {
+
+        return "Served".equalsIgnoreCase(status)
+                || "Completed".equalsIgnoreCase(status);
+    }
+
     public static class QueueHistory {
 
         public String tokenId;
+        public String userId;
+
         public String serviceId;
+        public String queueId;
+
         public String tokenNumber;
+
         public String shopName;
+        public String organizationName;
+
         public String queueName;
+        public String serviceName;
+
         public String status;
+
         public long createdAt;
+        public long timestamp;
 
         public QueueHistory() {
-            // Required Firebase constructor
+            // Required by Firebase.
         }
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
+    protected void onStart() {
+        super.onStart();
+        attachHistoryListener();
+    }
 
-        if (historyRef != null && historyListener != null) {
-            historyRef.removeEventListener(historyListener);
-        }
+    @Override
+    protected void onStop() {
+        detachHistoryListener();
+        super.onStop();
     }
 }

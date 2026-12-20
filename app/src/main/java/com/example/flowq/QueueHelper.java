@@ -1,5 +1,8 @@
 package com.example.flowq;
 
+import androidx.annotation.NonNull;
+
+import com.google.android.gms.tasks.Task;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -12,17 +15,19 @@ import java.util.Map;
 public final class QueueHelper {
 
     private QueueHelper() {
-    }
-
-    public static void sendNotification(
+        // Utility class.
+        }
+    public static Task<Void> sendNotification(
             String uid,
             String title,
             String message,
             String type) {
 
-        if (uid == null || uid.trim().isEmpty()
+        if (uid == null
+                || uid.trim().isEmpty()
                 || "walk-in".equalsIgnoreCase(uid)) {
-            return;
+
+            return null;
         }
 
         DatabaseReference notificationRef =
@@ -31,25 +36,39 @@ public final class QueueHelper {
                         .child(uid)
                         .push();
 
-        Map<String, Object> notification = new HashMap<>();
+        Map<String, Object> notification =
+                new HashMap<>();
 
-        notification.put("notificationId", notificationRef.getKey());
+        notification.put(
+                "notificationId",
+                notificationRef.getKey()
+        );
+
         notification.put("title", title);
         notification.put("message", message);
         notification.put("type", type);
-        notification.put("timestamp", System.currentTimeMillis());
+
+        notification.put(
+                "timestamp",
+                System.currentTimeMillis()
+        );
+
         notification.put("isRead", false);
 
-        notificationRef.setValue(notification);
+        return notificationRef.setValue(notification);
     }
 
-    public static void logAdminAction(
+    // --------------------------------------------------
+    // LOG ADMIN ACTIVITY
+    // --------------------------------------------------
+
+    public static Task<Void> logAdminAction(
             String adminUid,
             String title,
             String description) {
 
         if (adminUid == null || adminUid.trim().isEmpty()) {
-            return;
+            return null;
         }
 
         DatabaseReference logRef =
@@ -58,94 +77,224 @@ public final class QueueHelper {
                         .child(adminUid)
                         .push();
 
-        Map<String, Object> log = new HashMap<>();
+        Map<String, Object> log =
+                new HashMap<>();
 
         log.put("logId", logRef.getKey());
+
         log.put("title", title);
         log.put("description", description);
-        log.put("timestamp", System.currentTimeMillis());
+
+        log.put(
+                "timestamp",
+                System.currentTimeMillis()
+        );
+
         log.put("type", "Queue");
 
-        logRef.setValue(log);
+        return logRef.setValue(log);
     }
 
-    public static void updateQueueStatistics(final String queueId) {
+    // --------------------------------------------------
+    // UPDATE QUEUE STATISTICS
+    // ADMIN SIDE ONLY
+    // --------------------------------------------------
+
+    public static void updateQueueStatistics(
+            final String queueId) {
 
         if (queueId == null || queueId.trim().isEmpty()) {
             return;
         }
 
         final DatabaseReference root =
-                FirebaseDatabase.getInstance().getReference();
+                FirebaseDatabase.getInstance()
+                        .getReference();
 
-        root.child("Tokens").addListenerForSingleValueEvent(
-                new ValueEventListener() {
+        root.child("Tokens")
+                .addListenerForSingleValueEvent(
+                        new ValueEventListener() {
 
-                    @Override
-                    public void onDataChange(DataSnapshot snapshot) {
+                            @Override
+                            public void onDataChange(
+                                    @NonNull DataSnapshot snapshot) {
 
-                        int waiting = 0;
-                        int serving = 0;
-                        int completed = 0;
-                        int cancelled = 0;
+                                int waiting = 0;
+                                int serving = 0;
+                                int completed = 0;
+                                int cancelled = 0;
+                                int skipped = 0;
 
-                        for (DataSnapshot token : snapshot.getChildren()) {
+                                String currentlyServing = "None";
 
-                            String tokenQueueId =
-                                    token.child("queueId")
-                                            .getValue(String.class);
+                                long oldestWaitingTime =
+                                        Long.MAX_VALUE;
 
-                            if (!queueId.equals(tokenQueueId)) {
-                                continue;
+                                for (DataSnapshot token :
+                                        snapshot.getChildren()) {
+
+                                    String tokenQueueId =
+                                            getString(
+                                                    token,
+                                                    "queueId"
+                                            );
+
+                                    if (!queueId.equals(tokenQueueId)) {
+                                        continue;
+                                    }
+
+                                    String status =
+                                            getString(
+                                                    token,
+                                                    "status"
+                                            );
+
+                                    if (status == null) {
+                                        continue;
+                                    }
+
+                                    if (isWaitingStatus(status)) {
+
+                                        waiting++;
+
+                                        Long createdAt =
+                                                getLong(
+                                                        token,
+                                                        "createdAt"
+                                                );
+
+                                        if (createdAt == null) {
+                                            createdAt = 0L;
+                                        }
+
+                                        if (createdAt < oldestWaitingTime) {
+                                            oldestWaitingTime = createdAt;
+                                        }
+
+                                    } else if (
+                                            status.equalsIgnoreCase("Serving")
+                                    ) {
+
+                                        serving++;
+
+                                        String number =
+                                                getString(
+                                                        token,
+                                                        "tokenNumber"
+                                                );
+
+                                        if (number != null) {
+                                            currentlyServing = number;
+                                        }
+
+                                    } else if (
+                                            status.equalsIgnoreCase("Served")
+                                                    || status.equalsIgnoreCase(
+                                                    "Completed"
+                                            )
+                                    ) {
+
+                                        completed++;
+
+                                    } else if (
+                                            status.equalsIgnoreCase("Cancelled")
+                                    ) {
+
+                                        cancelled++;
+
+                                    } else if (
+                                            status.equalsIgnoreCase("Skipped")
+                                    ) {
+
+                                        skipped++;
+                                    }
+                                }
+
+                                Map<String, Object> updates =
+                                        new HashMap<>();
+
+                                updates.put(
+                                        "peopleWaiting",
+                                        waiting
+                                );
+
+                                updates.put(
+                                        "waitingCount",
+                                        waiting
+                                );
+
+                                updates.put(
+                                        "currentWaiting",
+                                        waiting
+                                );
+
+                                updates.put(
+                                        "servingCount",
+                                        serving
+                                );
+
+                                updates.put(
+                                        "currentlyServing",
+                                        currentlyServing
+                                );
+
+                                updates.put(
+                                        "completedCount",
+                                        completed
+                                );
+
+                                updates.put(
+                                        "cancelledCount",
+                                        cancelled
+                                );
+
+                                updates.put(
+                                        "skippedCount",
+                                        skipped
+                                );
+
+                                // Basic estimate: five minutes per
+                                // waiting customer.
+                                updates.put(
+                                        "estimatedWait",
+                                        waiting * 5
+                                );
+
+                                updates.put(
+                                        "estimatedWaitMinutes",
+                                        waiting * 5
+                                );
+
+                                updates.put(
+                                        "estimatedWaitTime",
+                                        waiting * 5
+                                );
+
+                                updates.put(
+                                        "updatedAt",
+                                        System.currentTimeMillis()
+                                );
+
+                                root.child("Queues")
+                                        .child(queueId)
+                                        .updateChildren(updates);
                             }
 
-                            String status =
-                                    token.child("status")
-                                            .getValue(String.class);
+                            @Override
+                            public void onCancelled(
+                                    @NonNull DatabaseError error) {
 
-                            if (status == null) {
-                                continue;
-                            }
-
-                            if (isWaitingStatus(status)) {
-                                waiting++;
-                            } else if (status.equalsIgnoreCase("Serving")) {
-                                serving++;
-                            } else if (status.equalsIgnoreCase("Served")
-                                    || status.equalsIgnoreCase("Completed")) {
-                                completed++;
-                            } else if (status.equalsIgnoreCase("Cancelled")) {
-                                cancelled++;
+                                // The caller can continue operating.
+                                // Firebase rules must allow an active
+                                // Admin to read Tokens and update Queues.
                             }
                         }
-
-                        Map<String, Object> updates = new HashMap<>();
-
-                        updates.put("peopleWaiting", waiting);
-                        updates.put("waitingCount", waiting);
-                        updates.put("currentWaiting", waiting);
-                        updates.put("currentlyServing", serving);
-
-                        updates.put("completedCount", completed);
-                        updates.put("cancelledCount", cancelled);
-
-                        updates.put("estimatedWait", waiting * 5);
-                        updates.put("estimatedWaitTime", waiting * 5);
-
-                        updates.put("updatedAt", System.currentTimeMillis());
-
-                        root.child("Queues")
-                                .child(queueId)
-                                .updateChildren(updates);
-                    }
-
-                    @Override
-                    public void onCancelled(DatabaseError error) {
-                        // Firebase permission or connection error.
-                    }
-                }
-        );
+                );
     }
+
+    // --------------------------------------------------
+    // TOKEN STATUS HELPERS
+    // --------------------------------------------------
 
     public static boolean isWaitingStatus(String status) {
 
@@ -153,5 +302,77 @@ public final class QueueHelper {
                 && (status.equalsIgnoreCase("Waiting")
                 || status.equalsIgnoreCase("Pending")
                 || status.equalsIgnoreCase("Next"));
+    }
+
+    public static boolean isServingStatus(String status) {
+
+        return status != null
+                && status.equalsIgnoreCase("Serving");
+    }
+
+    public static boolean isCompletedStatus(String status) {
+
+        return status != null
+                && (status.equalsIgnoreCase("Served")
+                || status.equalsIgnoreCase("Completed"));
+    }
+
+    public static boolean isCancelledStatus(String status) {
+
+        return status != null
+                && (status.equalsIgnoreCase("Cancelled")
+                || status.equalsIgnoreCase("Skipped"));
+    }
+
+    public static boolean isActiveTokenStatus(String status) {
+
+        return isWaitingStatus(status)
+                || isServingStatus(status);
+    }
+
+    public static boolean isTerminalStatus(String status) {
+
+        return isCompletedStatus(status)
+                || isCancelledStatus(status);
+    }
+
+    // --------------------------------------------------
+    // SNAPSHOT HELPERS
+    // --------------------------------------------------
+
+    public static String getString(
+            DataSnapshot snapshot,
+            String key) {
+
+        Object value = snapshot.child(key).getValue();
+
+        if (value == null) {
+            return null;
+        }
+
+        return String.valueOf(value);
+    }
+
+    public static Long getLong(
+            DataSnapshot snapshot,
+            String key) {
+
+        Object value = snapshot.child(key).getValue();
+
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+
+        if (value instanceof String) {
+
+            try {
+                return Long.parseLong((String) value);
+
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+
+        return null;
     }
 }

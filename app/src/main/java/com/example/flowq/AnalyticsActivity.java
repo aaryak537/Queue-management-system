@@ -39,8 +39,6 @@ public class AnalyticsActivity extends AppCompatActivity {
 
     private boolean authorized = false;
     private boolean listenersAttached = false;
-    private boolean firstTokenLoad = true;
-    private boolean firstQueueLoad = true;
 
     private TextView tvTotalTokens;
     private TextView tvTotalServed;
@@ -131,7 +129,6 @@ public class AnalyticsActivity extends AppCompatActivity {
         initializeViews();
         setupPeriodButtons();
         setupRefresh();
-
         updatePeriodSelection();
     }
 
@@ -159,7 +156,8 @@ public class AnalyticsActivity extends AppCompatActivity {
         tvSupportRate = findViewById(R.id.tvSupportRate);
 
         progressGeneral = findViewById(R.id.progressGeneral);
-        progressVerification = findViewById(R.id.progressVerification);
+        progressVerification =
+                findViewById(R.id.progressVerification);
         progressSupport = findViewById(R.id.progressSupport);
 
         chartBars = new View[7];
@@ -185,7 +183,8 @@ public class AnalyticsActivity extends AppCompatActivity {
                     @NonNull DataSnapshot snapshot) {
 
                 Boolean active =
-                        snapshot.child("active").getValue(Boolean.class);
+                        snapshot.child("active")
+                                .getValue(Boolean.class);
 
                 if (active == null || !active) {
 
@@ -351,7 +350,7 @@ public class AnalyticsActivity extends AppCompatActivity {
     }
 
     // ------------------------------------------------
-    // LIVE FIREBASE LISTENERS
+    // FIREBASE LISTENERS
     // ------------------------------------------------
 
     private void attachDataListeners() {
@@ -362,57 +361,38 @@ public class AnalyticsActivity extends AppCompatActivity {
 
         listenersAttached = true;
 
-        firstQueueLoad = true;
-        firstTokenLoad = true;
-
         tvSmartInsight.setText(
                 "Loading live queue information..."
         );
 
         queueListener = new ValueEventListener() {
-
             @Override
             public void onDataChange(
                     @NonNull DataSnapshot snapshot) {
 
                 latestQueues = snapshot;
-
-                buildQueueCounterMap();
-
-                if (!firstQueueLoad) {
-                    calculateAndDisplay();
-                }
-
-                firstQueueLoad = false;
+                calculateAndDisplay();
             }
 
             @Override
             public void onCancelled(
                     @NonNull DatabaseError error) {
-
                 showLoadError(error);
             }
         };
 
         tokenListener = new ValueEventListener() {
-
             @Override
             public void onDataChange(
                     @NonNull DataSnapshot snapshot) {
 
                 latestTokens = snapshot;
-
-                if (!firstTokenLoad) {
-                    calculateAndDisplay();
-                }
-
-                firstTokenLoad = false;
+                calculateAndDisplay();
             }
 
             @Override
             public void onCancelled(
                     @NonNull DatabaseError error) {
-
                 showLoadError(error);
             }
         };
@@ -453,7 +433,8 @@ public class AnalyticsActivity extends AppCompatActivity {
 
     private void calculateAndDisplay() {
 
-        if (!authorized || latestTokens == null
+        if (!authorized
+                || latestTokens == null
                 || latestQueues == null) {
             return;
         }
@@ -495,13 +476,12 @@ public class AnalyticsActivity extends AppCompatActivity {
     }
 
     // ------------------------------------------------
-    // PERIOD DATE CALCULATION
+    // PERIOD DATES
     // ------------------------------------------------
 
     private void calculatePeriodDates() {
 
         Calendar now = Calendar.getInstance();
-
         Calendar start = (Calendar) now.clone();
 
         start.set(Calendar.HOUR_OF_DAY, 0);
@@ -551,7 +531,7 @@ public class AnalyticsActivity extends AppCompatActivity {
     }
 
     // ------------------------------------------------
-    // QUEUE TO COUNTER MAPPING
+    // QUEUE COUNTER MAPPING
     // ------------------------------------------------
 
     private void buildQueueCounterMap() {
@@ -651,7 +631,7 @@ public class AnalyticsActivity extends AppCompatActivity {
     }
 
     // ------------------------------------------------
-    // CALCULATE TOKEN STATISTICS
+    // STATISTICS
     // ------------------------------------------------
 
     private void calculateStatistics() {
@@ -665,10 +645,6 @@ public class AnalyticsActivity extends AppCompatActivity {
         int completedFromPeriod = 0;
 
         for (DataSnapshot token : latestTokens.getChildren()) {
-
-            if (!token.hasChild("status")) {
-                continue;
-            }
 
             String status = token.child("status")
                     .getValue(String.class);
@@ -775,7 +751,6 @@ public class AnalyticsActivity extends AppCompatActivity {
 
         if (queueId != null
                 && queueCounterMap.containsKey(queueId)) {
-
             return queueCounterMap.get(queueId);
         }
 

@@ -41,7 +41,6 @@ public class MyQueueActivity extends AppCompatActivity {
 
     private LinearLayout layoutEmptyQueues;
     private LinearLayout containerMyQueues;
-
     private ScrollView scrollMyQueues;
 
     private DatabaseReference userTokensRef;
@@ -64,45 +63,35 @@ public class MyQueueActivity extends AppCompatActivity {
             return;
         }
 
-        setupBackButton();
+        btnBack.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                finish();
+            }
+        });
     }
 
     private void initializeViews() {
 
         btnBack = findViewById(R.id.btnBack);
+        tvActiveQueueCount = findViewById(R.id.tvActiveQueueCount);
+        tvEmptyTitle = findViewById(R.id.tvEmptyTitle);
+        tvEmptyMessage = findViewById(R.id.tvEmptyMessage);
 
-        tvActiveQueueCount =
-                findViewById(R.id.tvActiveQueueCount);
-
-        tvEmptyTitle =
-                findViewById(R.id.tvEmptyTitle);
-
-        tvEmptyMessage =
-                findViewById(R.id.tvEmptyMessage);
-
-        progressMyQueues =
-                findViewById(R.id.progressMyQueues);
-
-        layoutEmptyQueues =
-                findViewById(R.id.layoutEmptyQueues);
-
-        scrollMyQueues =
-                findViewById(R.id.scrollMyQueues);
-
-        containerMyQueues =
-                findViewById(R.id.containerMyQueues);
+        progressMyQueues = findViewById(R.id.progressMyQueues);
+        layoutEmptyQueues = findViewById(R.id.layoutEmptyQueues);
+        scrollMyQueues = findViewById(R.id.scrollMyQueues);
+        containerMyQueues = findViewById(R.id.containerMyQueues);
     }
 
     private boolean initializeFirebase() {
 
         if (FirebaseAuth.getInstance().getCurrentUser() == null) {
-
             Toast.makeText(
                     this,
                     "Please login again.",
                     Toast.LENGTH_SHORT
             ).show();
-
             return false;
         }
 
@@ -117,40 +106,23 @@ public class MyQueueActivity extends AppCompatActivity {
         return true;
     }
 
-    private void setupBackButton() {
-
-        btnBack.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        finish();
-                    }
-                }
-        );
-    }
-
     private void attachListener() {
 
         if (userTokensRef == null || listenerAttached) {
             return;
         }
 
-        progressMyQueues.setVisibility(View.VISIBLE);
-        layoutEmptyQueues.setVisibility(View.GONE);
-        scrollMyQueues.setVisibility(View.GONE);
+        showLoading();
 
         userTokensListener = new ValueEventListener() {
-
             @Override
-            public void onDataChange(
-                    @NonNull DataSnapshot snapshot) {
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
 
                 activeQueues.clear();
 
                 for (DataSnapshot item : snapshot.getChildren()) {
 
-                    String status = item.child("status")
-                            .getValue(String.class);
+                    String status = getString(item, "status");
 
                     if (!isActiveStatus(status)) {
                         continue;
@@ -159,12 +131,8 @@ public class MyQueueActivity extends AppCompatActivity {
                     QueueItem queue = new QueueItem();
 
                     queue.tokenId = item.getKey();
-
-                    queue.queueId = item.child("queueId")
-                            .getValue(String.class);
-
-                    queue.tokenNumber = item.child("tokenNumber")
-                            .getValue(String.class);
+                    queue.queueId = getString(item, "queueId");
+                    queue.tokenNumber = getString(item, "tokenNumber");
 
                     queue.queueName = getFirstValue(
                             item,
@@ -180,20 +148,14 @@ public class MyQueueActivity extends AppCompatActivity {
 
                     queue.status = status;
 
-                    Object timestamp =
-                            item.child("createdAt").getValue();
+                    queue.createdAt = getLong(
+                            item,
+                            "createdAt",
+                            "timestamp"
+                    );
 
-                    if (!(timestamp instanceof Number)) {
-                        timestamp =
-                                item.child("timestamp").getValue();
-                    }
-
-                    if (timestamp instanceof Number) {
-                        queue.createdAt =
-                                ((Number) timestamp).longValue();
-                    }
-
-                    if (queue.tokenId != null) {
+                    if (queue.tokenId != null
+                            && !queue.tokenId.trim().isEmpty()) {
                         activeQueues.add(queue);
                     }
                 }
@@ -215,25 +177,18 @@ public class MyQueueActivity extends AppCompatActivity {
                 );
 
                 progressMyQueues.setVisibility(View.GONE);
-
                 renderQueues();
             }
 
             @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
+            public void onCancelled(@NonNull DatabaseError error) {
 
                 progressMyQueues.setVisibility(View.GONE);
                 scrollMyQueues.setVisibility(View.GONE);
                 layoutEmptyQueues.setVisibility(View.VISIBLE);
 
-                tvEmptyTitle.setText(
-                        "Unable to load your queues"
-                );
-
-                tvEmptyMessage.setText(
-                        error.getMessage()
-                );
+                tvEmptyTitle.setText("Unable to load your queues");
+                tvEmptyMessage.setText(error.getMessage());
 
                 Toast.makeText(
                         MyQueueActivity.this,
@@ -247,20 +202,46 @@ public class MyQueueActivity extends AppCompatActivity {
         listenerAttached = true;
     }
 
+    private void showLoading() {
+        progressMyQueues.setVisibility(View.VISIBLE);
+        layoutEmptyQueues.setVisibility(View.GONE);
+        scrollMyQueues.setVisibility(View.GONE);
+    }
+
+    private String getString(DataSnapshot snapshot, String key) {
+        return snapshot.child(key).getValue(String.class);
+    }
+
     private String getFirstValue(
             DataSnapshot snapshot,
             String first,
             String second) {
 
-        String value = snapshot.child(first)
-                .getValue(String.class);
+        String value = getString(snapshot, first);
 
         if (value == null || value.trim().isEmpty()) {
-            value = snapshot.child(second)
-                    .getValue(String.class);
+            value = getString(snapshot, second);
         }
 
         return value;
+    }
+
+    private long getLong(
+            DataSnapshot snapshot,
+            String first,
+            String second) {
+
+        Object value = snapshot.child(first).getValue();
+
+        if (!(value instanceof Number)) {
+            value = snapshot.child(second).getValue();
+        }
+
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+
+        return 0L;
     }
 
     private boolean isActiveStatus(String status) {
@@ -286,6 +267,7 @@ public class MyQueueActivity extends AppCompatActivity {
             layoutEmptyQueues.setVisibility(View.VISIBLE);
 
             tvEmptyTitle.setText("No active queues");
+
             tvEmptyMessage.setText(
                     "Queues you join will appear here. "
                             + "Completed and cancelled queues are available in History."
@@ -323,7 +305,6 @@ public class MyQueueActivity extends AppCompatActivity {
         card.setFocusable(true);
 
         LinearLayout content = new LinearLayout(this);
-
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(
                 dpToPx(17),
@@ -333,12 +314,10 @@ public class MyQueueActivity extends AppCompatActivity {
         );
 
         LinearLayout topRow = new LinearLayout(this);
-
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
         LinearLayout titleArea = new LinearLayout(this);
-
         titleArea.setOrientation(LinearLayout.VERTICAL);
 
         LinearLayout.LayoutParams titleParams =
@@ -351,25 +330,21 @@ public class MyQueueActivity extends AppCompatActivity {
         titleArea.setLayoutParams(titleParams);
 
         TextView shop = new TextView(this);
-
         shop.setText(
-                item.shopName == null
+                item.shopName == null || item.shopName.trim().isEmpty()
                         ? "FlowQ Queue"
                         : item.shopName
         );
-
         shop.setTextColor(Color.parseColor("#17136F"));
         shop.setTextSize(16);
         shop.setTypeface(null, Typeface.BOLD);
 
         TextView queueName = new TextView(this);
-
         queueName.setText(
-                item.queueName == null
+                item.queueName == null || item.queueName.trim().isEmpty()
                         ? "Service Queue"
                         : item.queueName
         );
-
         queueName.setTextColor(Color.parseColor("#77718F"));
         queueName.setTextSize(13);
 
@@ -377,11 +352,9 @@ public class MyQueueActivity extends AppCompatActivity {
         titleArea.addView(queueName);
 
         TextView status = new TextView(this);
-
         status.setText(item.status);
         status.setTextSize(11);
         status.setTypeface(null, Typeface.BOLD);
-        status.setTextColor(Color.parseColor("#6138D8"));
         status.setPadding(
                 dpToPx(11),
                 dpToPx(7),
@@ -389,15 +362,26 @@ public class MyQueueActivity extends AppCompatActivity {
                 dpToPx(7)
         );
 
+        int statusColor;
+        int statusBackgroundColor;
+
+        if ("Serving".equalsIgnoreCase(item.status)) {
+            statusColor = Color.parseColor("#087C5C");
+            statusBackgroundColor = Color.parseColor("#DDF7EF");
+        } else if ("Next".equalsIgnoreCase(item.status)) {
+            statusColor = Color.parseColor("#A65A00");
+            statusBackgroundColor = Color.parseColor("#FFF0D9");
+        } else {
+            statusColor = Color.parseColor("#6138D8");
+            statusBackgroundColor = Color.parseColor("#EDE9FF");
+        }
+
+        status.setTextColor(statusColor);
+
         GradientDrawable statusBackground =
                 new GradientDrawable();
 
-        statusBackground.setColor(
-                item.status.equalsIgnoreCase("Serving")
-                        ? Color.parseColor("#DDF7EF")
-                        : Color.parseColor("#EDE9FF")
-        );
-
+        statusBackground.setColor(statusBackgroundColor);
         statusBackground.setCornerRadius(dpToPx(20));
         status.setBackground(statusBackground);
 
@@ -405,7 +389,6 @@ public class MyQueueActivity extends AppCompatActivity {
         topRow.addView(status);
 
         TextView tokenNumber = new TextView(this);
-
         tokenNumber.setText(
                 "Token " + (
                         item.tokenNumber == null
@@ -413,7 +396,6 @@ public class MyQueueActivity extends AppCompatActivity {
                                 : item.tokenNumber
                 )
         );
-
         tokenNumber.setTextColor(Color.parseColor("#16B89A"));
         tokenNumber.setTextSize(23);
         tokenNumber.setTypeface(null, Typeface.BOLD);
@@ -425,11 +407,9 @@ public class MyQueueActivity extends AppCompatActivity {
                 );
 
         tokenParams.topMargin = dpToPx(17);
-
         tokenNumber.setLayoutParams(tokenParams);
 
         TextView action = new TextView(this);
-
         action.setText("View live token details  →");
         action.setTextColor(Color.parseColor("#6138D8"));
         action.setTextSize(12);
@@ -442,7 +422,6 @@ public class MyQueueActivity extends AppCompatActivity {
                 );
 
         actionParams.topMargin = dpToPx(10);
-
         action.setLayoutParams(actionParams);
 
         content.addView(topRow);
@@ -451,29 +430,24 @@ public class MyQueueActivity extends AppCompatActivity {
 
         card.addView(content);
 
-        card.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openToken(item);
-                    }
-                }
-        );
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openToken(item);
+            }
+        });
 
         return card;
     }
 
     private void openToken(QueueItem item) {
 
-        if (item.tokenId == null
-                || item.tokenId.trim().isEmpty()) {
-
+        if (item.tokenId == null || item.tokenId.trim().isEmpty()) {
             Toast.makeText(
                     this,
                     "Token information unavailable.",
                     Toast.LENGTH_SHORT
             ).show();
-
             return;
         }
 
@@ -489,7 +463,6 @@ public class MyQueueActivity extends AppCompatActivity {
     }
 
     private int dpToPx(int dp) {
-
         return (int) (dp * getResources()
                 .getDisplayMetrics().density);
     }
@@ -500,9 +473,7 @@ public class MyQueueActivity extends AppCompatActivity {
                 && userTokensListener != null
                 && listenerAttached) {
 
-            userTokensRef.removeEventListener(
-                    userTokensListener
-            );
+            userTokensRef.removeEventListener(userTokensListener);
         }
 
         userTokensListener = null;
@@ -510,15 +481,12 @@ public class MyQueueActivity extends AppCompatActivity {
     }
 
     private static class QueueItem {
-
         String tokenId;
         String queueId;
         String tokenNumber;
-
         String queueName;
         String shopName;
         String status;
-
         long createdAt;
     }
 

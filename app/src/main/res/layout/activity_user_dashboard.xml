@@ -7,8 +7,6 @@
     android:orientation="vertical"
     android:background="#EDE9FF">
 
-    <!-- FIXED HEADER -->
-
     <LinearLayout
         android:id="@+id/topHeader"
         android:layout_width="match_parent"
@@ -82,13 +80,11 @@
                 android:layout_height="11dp"
                 android:layout_gravity="top|end"
                 android:background="@drawable/bg_notify_dot"
-                android:visibility="visible"/>
+                android:visibility="gone"/>
 
         </FrameLayout>
 
     </LinearLayout>
-
-    <!-- SCROLLABLE CONTENT -->
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/dashboardScroll"
@@ -107,13 +103,11 @@
             android:paddingTop="15dp"
             android:paddingBottom="24dp">
 
-            <!-- WELCOME -->
-
             <TextView
                 android:id="@+id/tvWelcome"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Hello, Aarya!"
+                android:text="Hello, Customer!"
                 android:textColor="#10105F"
                 android:textSize="25sp"
                 android:textStyle="bold"/>
@@ -126,13 +120,14 @@
                 android:textColor="#514A91"
                 android:textSize="14sp"/>
 
-            <!-- CURRENT QUEUE -->
-
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardCurrentPosition"
                 android:layout_width="match_parent"
                 android:layout_height="195dp"
                 android:layout_marginTop="22dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="4dp"
                 app:cardBackgroundColor="#FFFFFF">
@@ -161,7 +156,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="5dp"
-                            android:text="A12"
+                            android:text="—"
                             android:textColor="#17136F"
                             android:textSize="49sp"
                             android:textStyle="bold"/>
@@ -170,7 +165,7 @@
                             android:id="@+id/tvQueueCategory"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="in OPD Consultation"
+                            android:text="You have no active queue"
                             android:textColor="#25205B"
                             android:textSize="14sp"/>
 
@@ -195,7 +190,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
-                                android:text="~ 15 min"
+                                android:text="Join a queue to get started"
                                 android:textColor="#17136F"
                                 android:textSize="13sp"
                                 android:textStyle="bold"/>
@@ -217,8 +212,6 @@
 
             </androidx.cardview.widget.CardView>
 
-            <!-- EXPLORE AND MANAGE -->
-
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -228,14 +221,11 @@
                 android:textSize="19sp"
                 android:textStyle="bold"/>
 
-            <!-- FIRST ROW -->
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="13dp"
                 android:orientation="horizontal">
-                <!-- MY QUEUES -->
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/cardMyQueues"
@@ -272,17 +262,16 @@
                             android:textStyle="bold"/>
 
                         <TextView
+                            android:id="@+id/tvMyQueuesSubtitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Joined queues"
+                            android:text="0 active queue(s)"
                             android:textColor="#77718F"
                             android:textSize="11sp"/>
 
                     </LinearLayout>
 
                 </androidx.cardview.widget.CardView>
-
-                <!-- MY TOKENS -->
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/cardMyTokens"
@@ -319,9 +308,10 @@
                             android:textStyle="bold"/>
 
                         <TextView
+                            android:id="@+id/tvMyTokensSubtitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Track your tokens"
+                            android:text="0 active token(s)"
                             android:textColor="#77718F"
                             android:textSize="11sp"/>
 
@@ -339,8 +329,6 @@
                 android:textColor="#17136F"
                 android:textSize="19sp"
                 android:textStyle="bold"/>
-
-            <!-- NEARBY SHOPS -->
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardNearbyShops"
@@ -417,6 +405,6 @@
         app:itemIconTint="#6138D8"
         app:itemTextColor="#514A91"
         app:itemRippleColor="#EDE9FF"
-        app:itemActiveIndicatorStyle="@null" />
+        app:itemActiveIndicatorStyle="@null"/>
 
 </LinearLayout>

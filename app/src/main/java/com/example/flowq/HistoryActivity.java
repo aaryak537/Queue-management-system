@@ -1,6 +1,5 @@
 package com.example.flowq;
 
-import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -36,7 +35,6 @@ public class HistoryActivity extends AppCompatActivity {
     private TextView filterAll;
     private TextView filterCompleted;
     private TextView filterCancelled;
-
     private TextView txtEmptyTitle;
     private TextView txtEmptySubtitle;
 
@@ -66,7 +64,6 @@ public class HistoryActivity extends AppCompatActivity {
     }
 
     private void initializeViews() {
-
         recyclerHistory = findViewById(R.id.recyclerHistory);
         progressHistory = findViewById(R.id.progressHistory);
         layoutEmpty = findViewById(R.id.Empty);
@@ -84,7 +81,6 @@ public class HistoryActivity extends AppCompatActivity {
     }
 
     private void setupRecyclerView() {
-
         recyclerHistory.setLayoutManager(
                 new LinearLayoutManager(this)
         );
@@ -94,7 +90,6 @@ public class HistoryActivity extends AppCompatActivity {
     }
 
     private void setupFirebase() {
-
         if (FirebaseAuth.getInstance().getCurrentUser() == null) {
             Toast.makeText(
                     this,
@@ -116,7 +111,6 @@ public class HistoryActivity extends AppCompatActivity {
     }
 
     private void setupBackButton() {
-
         btnBack.setOnClickListener(
                 new View.OnClickListener() {
                     @Override
@@ -128,14 +122,11 @@ public class HistoryActivity extends AppCompatActivity {
     }
 
     private void setupFilters() {
-
         filterAll.setOnClickListener(
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        currentFilter = "All";
-                        updateFilterUI();
-                        updateHistory();
+                        changeFilter("All");
                     }
                 }
         );
@@ -144,9 +135,7 @@ public class HistoryActivity extends AppCompatActivity {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        currentFilter = "Completed";
-                        updateFilterUI();
-                        updateHistory();
+                        changeFilter("Completed");
                     }
                 }
         );
@@ -155,9 +144,7 @@ public class HistoryActivity extends AppCompatActivity {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        currentFilter = "Cancelled";
-                        updateFilterUI();
-                        updateHistory();
+                        changeFilter("Cancelled");
                     }
                 }
         );
@@ -165,8 +152,13 @@ public class HistoryActivity extends AppCompatActivity {
         updateFilterUI();
     }
 
-    private void attachHistoryListener() {
+    private void changeFilter(String filter) {
+        currentFilter = filter;
+        updateFilterUI();
+        updateHistory();
+    }
 
+    private void attachHistoryListener() {
         if (historyRef == null || listenerAttached) {
             return;
         }
@@ -176,7 +168,6 @@ public class HistoryActivity extends AppCompatActivity {
         layoutEmpty.setVisibility(View.GONE);
 
         historyListener = new ValueEventListener() {
-
             @Override
             public void onDataChange(
                     @NonNull DataSnapshot snapshot) {
@@ -185,30 +176,47 @@ public class HistoryActivity extends AppCompatActivity {
 
                 for (DataSnapshot item : snapshot.getChildren()) {
 
-                    QueueHistory history =
-                            item.getValue(QueueHistory.class);
-
-                    if (history == null) {
-                        continue;
-                    }
+                    QueueHistory history = new QueueHistory();
 
                     history.tokenId = item.getKey();
+                    history.userId = getString(item, "userId");
 
-                    // Keep compatibility with older records.
-                    if (history.queueName == null
-                            || history.queueName.trim().isEmpty()) {
+                    history.queueId = getString(item, "queueId");
+                    history.serviceId = getString(item, "serviceId");
 
-                        history.queueName = history.serviceName;
-                    }
+                    history.tokenNumber =
+                            getString(item, "tokenNumber");
 
-                    if (history.shopName == null
-                            || history.shopName.trim().isEmpty()) {
+                    history.queueName =
+                            getFirstString(item,
+                                    "queueName",
+                                    "serviceName");
 
-                        history.shopName = history.organizationName;
-                    }
+                    history.serviceName =
+                            getString(item, "serviceName");
+
+                    history.shopName =
+                            getFirstString(item,
+                                    "shopName",
+                                    "organizationName");
+
+                    history.organizationName =
+                            getString(item, "organizationName");
+
+                    history.status = getString(item, "status");
+
+                    history.createdAt =
+                            getLong(item, "createdAt");
+
+                    history.timestamp =
+                            getLong(item, "timestamp");
 
                     if (history.createdAt <= 0) {
                         history.createdAt = history.timestamp;
+                    }
+
+                    if (history.status == null) {
+                        history.status = "Unknown";
                     }
 
                     historyList.add(history);
@@ -248,7 +256,9 @@ public class HistoryActivity extends AppCompatActivity {
                 layoutEmpty.setVisibility(View.VISIBLE);
 
                 txtEmptyTitle.setText("Unable to load history");
-                txtEmptySubtitle.setText(error.getMessage());
+                txtEmptySubtitle.setText(
+                        "Please check your connection and try again."
+                );
 
                 Toast.makeText(
                         HistoryActivity.this,
@@ -262,9 +272,57 @@ public class HistoryActivity extends AppCompatActivity {
         listenerAttached = true;
     }
 
-    private void detachHistoryListener() {
+    private String getString(
+            DataSnapshot snapshot,
+            String key) {
 
-        if (historyRef != null && historyListener != null
+        Object value = snapshot.child(key).getValue();
+
+        if (value == null) {
+            return "";
+        }
+
+        return String.valueOf(value);
+    }
+
+    private String getFirstString(
+            DataSnapshot snapshot,
+            String firstKey,
+            String secondKey) {
+
+        String first = getString(snapshot, firstKey);
+
+        if (!first.trim().isEmpty()) {
+            return first;
+        }
+
+        return getString(snapshot, secondKey);
+    }
+
+    private long getLong(
+            DataSnapshot snapshot,
+            String key) {
+
+        Object value = snapshot.child(key).getValue();
+
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+
+        if (value instanceof String) {
+            try {
+                return Long.parseLong((String) value);
+            } catch (NumberFormatException ignored) {
+                return 0;
+            }
+        }
+
+        return 0;
+    }
+
+    private void detachHistoryListener() {
+        if (historyRef != null
+                && historyListener != null
                 && listenerAttached) {
 
             historyRef.removeEventListener(historyListener);
@@ -275,7 +333,6 @@ public class HistoryActivity extends AppCompatActivity {
     }
 
     private void updateFilterUI() {
-
         filterAll.setBackgroundResource(R.drawable.bg_filter);
         filterCompleted.setBackgroundResource(R.drawable.bg_filter);
         filterCancelled.setBackgroundResource(R.drawable.bg_filter);
@@ -288,45 +345,41 @@ public class HistoryActivity extends AppCompatActivity {
         filterCancelled.setTextColor(normalColor);
 
         if ("All".equals(currentFilter)) {
-
             filterAll.setBackgroundResource(R.drawable.bg_selected);
             filterAll.setTextColor(selectedColor);
 
         } else if ("Completed".equals(currentFilter)) {
-
-            filterCompleted.setBackgroundResource(R.drawable.bg_selected);
+            filterCompleted.setBackgroundResource(
+                    R.drawable.bg_selected
+            );
             filterCompleted.setTextColor(selectedColor);
 
         } else {
-
-            filterCancelled.setBackgroundResource(R.drawable.bg_selected);
+            filterCancelled.setBackgroundResource(
+                    R.drawable.bg_selected
+            );
             filterCancelled.setTextColor(selectedColor);
         }
     }
 
     private void updateHistory() {
-
         ArrayList<QueueHistory> filteredList =
                 new ArrayList<>();
 
         for (QueueHistory item : historyList) {
-
             String status = item.status == null
                     ? ""
                     : item.status.trim();
 
             if ("All".equals(currentFilter)) {
-
                 filteredList.add(item);
 
             } else if ("Completed".equals(currentFilter)
                     && isCompleted(status)) {
-
                 filteredList.add(item);
 
             } else if ("Cancelled".equals(currentFilter)
                     && status.equalsIgnoreCase("Cancelled")) {
-
                 filteredList.add(item);
             }
         }
@@ -334,19 +387,15 @@ public class HistoryActivity extends AppCompatActivity {
         adapter.setData(filteredList);
 
         if (filteredList.isEmpty()) {
-
             recyclerHistory.setVisibility(View.GONE);
             layoutEmpty.setVisibility(View.VISIBLE);
 
             if (historyList.isEmpty()) {
-
                 txtEmptyTitle.setText("No queue history yet");
                 txtEmptySubtitle.setText(
                         "Your joined queues will appear here."
                 );
-
             } else {
-
                 txtEmptyTitle.setText("No matching queues");
                 txtEmptySubtitle.setText(
                         "Try selecting another filter."
@@ -354,14 +403,12 @@ public class HistoryActivity extends AppCompatActivity {
             }
 
         } else {
-
             layoutEmpty.setVisibility(View.GONE);
             recyclerHistory.setVisibility(View.VISIBLE);
         }
     }
 
     private boolean isCompleted(String status) {
-
         return "Served".equalsIgnoreCase(status)
                 || "Completed".equalsIgnoreCase(status);
     }
@@ -370,15 +417,12 @@ public class HistoryActivity extends AppCompatActivity {
 
         public String tokenId;
         public String userId;
-
         public String serviceId;
         public String queueId;
-
         public String tokenNumber;
 
         public String shopName;
         public String organizationName;
-
         public String queueName;
         public String serviceName;
 
@@ -388,7 +432,7 @@ public class HistoryActivity extends AppCompatActivity {
         public long timestamp;
 
         public QueueHistory() {
-            // Required by Firebase.
+            // Required empty constructor.
         }
     }
 

@@ -16,13 +16,11 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.Locale;
 
-public class HistoryAdapter
-        extends RecyclerView.Adapter<HistoryAdapter.HistoryViewHolder> {
+public class HistoryAdapter extends RecyclerView.Adapter<
+        HistoryAdapter.HistoryViewHolder> {
 
     private final ArrayList<HistoryActivity.QueueHistory> historyList =
             new ArrayList<>();
-
-    public HistoryAdapter() {}
 
     public void setData(
             ArrayList<HistoryActivity.QueueHistory> newList) {
@@ -84,18 +82,20 @@ public class HistoryAdapter
         holder.txtStatus.setText(status);
 
         updateStatusStyle(holder.txtStatus, status);
-        updateDate(holder.txtDate, item.createdAt > 0
-                ? item.createdAt : item.timestamp);
+
+        long dateValue = item.createdAt > 0
+                ? item.createdAt
+                : item.timestamp;
+
+        updateDate(holder.txtDate, dateValue);
 
         holder.itemView.setOnClickListener(
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
 
-                        String tokenId = item.tokenId;
-
-                        if (tokenId == null
-                                || tokenId.trim().isEmpty()) {
+                        if (item.tokenId == null
+                                || item.tokenId.trim().isEmpty()) {
                             return;
                         }
 
@@ -104,7 +104,7 @@ public class HistoryAdapter
                                 TokenActivity.class
                         );
 
-                        intent.putExtra("tokenId", tokenId);
+                        intent.putExtra("tokenId", item.tokenId);
                         intent.putExtra("queueId", item.queueId);
 
                         view.getContext().startActivity(intent);
@@ -114,9 +114,7 @@ public class HistoryAdapter
     }
 
     private String firstNonEmpty(String... values) {
-
         for (String value : values) {
-
             if (value != null && !value.trim().isEmpty()) {
                 return value;
             }
@@ -207,25 +205,28 @@ public class HistoryAdapter
         TextView txtTokenNumber;
         TextView txtDate;
 
-        public HistoryViewHolder(
-                @NonNull View itemView) {
-
+        public HistoryViewHolder(@NonNull View itemView) {
             super(itemView);
 
-            txtShopName =
-                    itemView.findViewById(R.id.txtShopName);
+            txtShopName = itemView.findViewById(
+                    R.id.txtShopName
+            );
 
-            txtQueueName =
-                    itemView.findViewById(R.id.txtQueueName);
+            txtQueueName = itemView.findViewById(
+                    R.id.txtQueueName
+            );
 
-            txtStatus =
-                    itemView.findViewById(R.id.txtStatus);
+            txtStatus = itemView.findViewById(
+                    R.id.txtStatus
+            );
 
-            txtTokenNumber =
-                    itemView.findViewById(R.id.txtTokenNumber);
+            txtTokenNumber = itemView.findViewById(
+                    R.id.txtTokenNumber
+            );
 
-            txtDate =
-                    itemView.findViewById(R.id.txtDate);
+            txtDate = itemView.findViewById(
+                    R.id.txtDate
+            );
         }
     }
 }

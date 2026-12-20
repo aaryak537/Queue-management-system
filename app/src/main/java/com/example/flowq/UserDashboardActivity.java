@@ -23,8 +23,15 @@ import com.google.firebase.database.ValueEventListener;
 public class UserDashboardActivity extends AppCompatActivity {
 
     private TextView tvProfileInitial;
-    private ImageButton btnNotifications;
+    private TextView tvWelcome;
+    private TextView tvCurrentPosition;
+    private TextView tvQueueCategory;
+    private TextView tvEstimatedWait;
+    private TextView tvNotificationDot;
+    private TextView tvMyQueuesSubtitle;
+    private TextView tvMyTokensSubtitle;
 
+    private ImageButton btnNotifications;
     private NestedScrollView dashboardScroll;
 
     private CardView cardCurrentPosition;
@@ -34,73 +41,79 @@ public class UserDashboardActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
 
+    private FirebaseAuth auth;
+    private DatabaseReference userRef;
     private DatabaseReference userTokensRef;
+    private DatabaseReference notificationsRef;
+
+    private ValueEventListener profileListener;
+    private ValueEventListener tokensListener;
+    private ValueEventListener notificationsListener;
+
+    private String latestTokenId;
+    private String latestQueueId;
+
+    private int activeTokenCount = 0;
+    private int activeQueueCount = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_user_dashboard);
 
-        if (!initializeFirebase()) {
+        auth = FirebaseAuth.getInstance();
+
+        if (auth.getCurrentUser() == null) {
+            showMessage("Please login again.");
             finish();
             return;
         }
 
+        initializeFirebase();
         initializeViews();
         setupHeaderNavigation();
         setupDashboardCards();
         setupBottomNavigation();
+        startLiveListeners();
     }
 
-    private boolean initializeFirebase() {
+    private void initializeFirebase() {
 
-        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+        String uid = auth.getCurrentUser().getUid();
 
-            Toast.makeText(
-                    this,
-                    "Please login again.",
-                    Toast.LENGTH_SHORT
-            ).show();
+        DatabaseReference root =
+                FirebaseDatabase.getInstance().getReference();
 
-            return false;
-        }
-
-        String uid = FirebaseAuth.getInstance()
-                .getCurrentUser()
-                .getUid();
-
-        userTokensRef = FirebaseDatabase.getInstance()
-                .getReference("UserTokens")
-                .child(uid);
-
-        return true;
+        userRef = root.child("Users").child(uid);
+        userTokensRef = root.child("UserTokens").child(uid);
+        notificationsRef = root.child("Notifications").child(uid);
     }
 
     private void initializeViews() {
 
-        tvProfileInitial =
-                findViewById(R.id.tvProfileInitial);
+        tvProfileInitial = findViewById(R.id.tvProfileInitial);
+        tvWelcome = findViewById(R.id.tvWelcome);
 
-        btnNotifications =
-                findViewById(R.id.btnNotifications);
+        tvCurrentPosition = findViewById(R.id.tvCurrentPosition);
+        tvQueueCategory = findViewById(R.id.tvQueueCategory);
+        tvEstimatedWait = findViewById(R.id.tvEstimatedWait);
 
-        dashboardScroll =
-                findViewById(R.id.dashboardScroll);
+        tvNotificationDot = findViewById(R.id.tvNotificationDot);
 
-        cardCurrentPosition =
-                findViewById(R.id.cardCurrentPosition);
+        tvMyQueuesSubtitle = findViewById(R.id.tvMyQueuesSubtitle);
+        tvMyTokensSubtitle = findViewById(R.id.tvMyTokensSubtitle);
 
-        cardMyTokens =
-                findViewById(R.id.cardMyTokens);
+        btnNotifications = findViewById(R.id.btnNotifications);
+        dashboardScroll = findViewById(R.id.dashboardScroll);
 
-        cardMyQueues =
-                findViewById(R.id.cardMyQueues);
+        cardCurrentPosition = findViewById(R.id.cardCurrentPosition);
+        cardMyTokens = findViewById(R.id.cardMyTokens);
+        cardMyQueues = findViewById(R.id.cardMyQueues);
+        cardNearbyShops = findViewById(R.id.cardNearbyShops);
 
-        cardNearbyShops =
-                findViewById(R.id.cardNearbyShops);
+        bottomNavigation = findViewById(R.id.bottomNavigation);
 
-        bottomNavigation =
-                findViewById(R.id.bottomNavigation);
+        showNoActiveToken();
     }
 
     private void setupHeaderNavigation() {
@@ -165,173 +178,250 @@ public class UserDashboardActivity extends AppCompatActivity {
 
     private void setupBottomNavigation() {
 
-        bottomNavigation.setSelectedItemId(R.id.navHome);
+            bottomNavigation.setSelectedItemId(R.id.navHome);
 
-        bottomNavigation.setOnItemSelectedListener(
-                item -> {
+            bottomNavigation.setOnItemSelectedListener(
+                    new BottomNavigationView.OnItemSelectedListener() {
+                        @Override
+                        public boolean onNavigationItemSelected(
+                                @NonNull android.view.MenuItem item) {
 
-                    int itemId = item.getItemId();
+                            int itemId = item.getItemId();
 
-                    if (itemId == R.id.navHome) {
-
-                        dashboardScroll.smoothScrollTo(0, 0);
-                        return true;
-
-                    } else if (itemId == R.id.navQueues) {
-
-                        openMyQueues();
-                        return true;
-
-                    } else if (itemId == R.id.navExplore) {
-
-                        openExplore();
-                        return true;
-
-                    } else if (itemId == R.id.navHistory) {
-
-                        openHistory();
-                        return true;
-                    }
-
-                    return false;
-                }
-        );
-    }
-
-    private void openProfile() {
-
-        startActivity(
-                new Intent(
-                        UserDashboardActivity.this,
-                        ProfileActivity.class
-                )
-        );
-    }
-
-    private void openHistory() {
-
-        startActivity(
-                new Intent(
-                        UserDashboardActivity.this,
-                        HistoryActivity.class
-                )
-        );
-    }
-
-    private void openMyQueues() {
-
-        startActivity(
-                new Intent(
-                        UserDashboardActivity.this,
-                        MyQueueActivity.class
-                )
-        );
-    }
-
-    private void openNotifications() {
-
-        startActivity(
-                new Intent(
-                        UserDashboardActivity.this,
-                        NotificationsActivity.class
-                )
-        );
-    }
-
-    private void openExplore() {
-
-        startActivity(
-                new Intent(
-                        UserDashboardActivity.this,
-                        ExploreActivity.class
-                )
-        );
-    }
-
-    private void openLatestActiveToken() {
-
-        if (userTokensRef == null) {
-            showMessage("Please login again.");
-            return;
-        }
-
-        userTokensRef.addListenerForSingleValueEvent(
-                new ValueEventListener() {
-
-                    @Override
-                    public void onDataChange(
-                            @NonNull DataSnapshot snapshot) {
-
-                        DataSnapshot latestToken = null;
-                        long latestCreatedAt = Long.MIN_VALUE;
-
-                        for (DataSnapshot item :
-                                snapshot.getChildren()) {
-
-                            String status = item.child("status")
-                                    .getValue(String.class);
-
-                            if (!isActiveStatus(status)) {
-                                continue;
+                            if (itemId == R.id.navHome) {
+                                dashboardScroll.smoothScrollTo(0, 0);
+                                return true;
+                            } else if (itemId == R.id.navQueues) {
+                                openMyQueues();
+                                return true;
+                            } else if (itemId == R.id.navExplore) {
+                                openExplore();
+                                return true;
+                            } else if (itemId == R.id.navHistory) {
+                                openHistory();
+                                return true;
                             }
 
-                            long createdAt = getTimestamp(item);
-
-                            if (latestToken == null
-                                    || createdAt > latestCreatedAt) {
-
-                                latestToken = item;
-                                latestCreatedAt = createdAt;
-                            }
+                            return false;
                         }
-
-                        if (latestToken == null) {
-
-                            showMessage(
-                                    "You don't have an active token."
-                            );
-
-                            return;
-                        }
-
-                        String tokenId = latestToken.getKey();
-
-                        String queueId = latestToken
-                                .child("queueId")
-                                .getValue(String.class);
-
-                        if (tokenId == null
-                                || tokenId.trim().isEmpty()) {
-
-                            showMessage(
-                                    "Token information unavailable."
-                            );
-
-                            return;
-                        }
-
-                        Intent intent = new Intent(
-                                UserDashboardActivity.this,
-                                TokenActivity.class
-                        );
-
-                        intent.putExtra("tokenId", tokenId);
-                        intent.putExtra("queueId", queueId);
-
-                        startActivity(intent);
                     }
+            );
+    }
 
-                    @Override
-                    public void onCancelled(
-                            @NonNull DatabaseError error) {
+    private void startLiveListeners() {
 
-                        showMessage(
-                                "Unable to load your token: "
-                                        + error.getMessage()
-                        );
+        listenToProfile();
+        listenToUserTokens();
+        listenToNotifications();
+    }
+
+    private void listenToProfile() {
+
+        profileListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+
+                String name = getFirstAvailable(
+                        snapshot,
+                        "name",
+                        "fullName",
+                        "username"
+                );
+
+                if (name == null || name.trim().isEmpty()) {
+                    if (auth.getCurrentUser() != null
+                            && auth.getCurrentUser().getDisplayName() != null) {
+                        name = auth.getCurrentUser().getDisplayName();
                     }
                 }
-        );
+
+                if (name == null || name.trim().isEmpty()) {
+                    name = "Customer";
+                }
+
+                tvWelcome.setText("Hello, " + name + "!");
+                tvProfileInitial.setText(
+                        name.substring(0, 1).toUpperCase()
+                );
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                showMessage("Unable to load profile.");
+            }
+        };
+
+        userRef.addValueEventListener(profileListener);
+    }
+
+    private void listenToUserTokens() {
+
+        tokensListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+
+                activeTokenCount = 0;
+                activeQueueCount = 0;
+
+                latestTokenId = null;
+                latestQueueId = null;
+
+                long latestTimestamp = Long.MIN_VALUE;
+
+                java.util.HashSet<String> queueIds =
+                        new java.util.HashSet<>();
+
+                DataSnapshot latestToken = null;
+
+                for (DataSnapshot item : snapshot.getChildren()) {
+
+                    String status = item.child("status")
+                            .getValue(String.class);
+
+                    if (!isActiveStatus(status)) {
+                        continue;
+                    }
+
+                    activeTokenCount++;
+
+                    String queueId = item.child("queueId")
+                            .getValue(String.class);
+
+                    if (queueId != null && !queueId.trim().isEmpty()) {
+                        queueIds.add(queueId);
+                    }
+
+                    long timestamp = getTimestamp(item);
+
+                    if (latestToken == null
+                            || timestamp > latestTimestamp) {
+
+                        latestToken = item;
+                        latestTimestamp = timestamp;
+                    }
+                }
+
+                activeQueueCount = queueIds.size();
+
+                tvMyQueuesSubtitle.setText(
+                        activeQueueCount + " active queue(s)"
+                );
+
+                tvMyTokensSubtitle.setText(
+                        activeTokenCount + " active token(s)"
+                );
+
+                if (latestToken == null) {
+                    showNoActiveToken();
+                    return;
+                }
+
+                latestTokenId = latestToken.getKey();
+
+                latestQueueId = latestToken.child("queueId")
+                        .getValue(String.class);
+
+                String tokenNumber = latestToken.child("tokenNumber")
+                        .getValue(String.class);
+
+                String queueName = getFirstAvailable(
+                        latestToken,
+                        "queueName",
+                        "shopName",
+                        "organizationName"
+                );
+
+                String serviceName = getFirstAvailable(
+                        latestToken,
+                        "serviceName",
+                        "service"
+                );
+
+                if (tokenNumber == null || tokenNumber.trim().isEmpty()) {
+                    tokenNumber = "—";
+                }
+
+                tvCurrentPosition.setText(tokenNumber);
+
+                if (queueName == null) {
+                    queueName = "Your active queue";
+                }
+
+                if (serviceName != null) {
+                    tvQueueCategory.setText(
+                            queueName + " • " + serviceName
+                    );
+                } else {
+                    tvQueueCategory.setText(queueName);
+                }
+
+                Object waitValue = latestToken
+                        .child("estimatedWaitMinutes").getValue();
+
+                if (!(waitValue instanceof Number)) {
+                    waitValue = latestToken
+                            .child("estimatedWait").getValue();
+                }
+
+                if (waitValue instanceof Number) {
+                    tvEstimatedWait.setText(
+                            "~ " + ((Number) waitValue).intValue() + " min"
+                    );
+                } else {
+                    tvEstimatedWait.setText("Wait time updating");
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                showMessage("Unable to load your tokens.");
+            }
+        };
+
+        userTokensRef.addValueEventListener(tokensListener);
+    }
+
+    private void listenToNotifications() {
+
+        notificationsListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+
+                boolean hasUnread = false;
+
+                for (DataSnapshot item : snapshot.getChildren()) {
+
+                    Boolean isRead = item.child("isRead")
+                            .getValue(Boolean.class);
+
+                    if (isRead == null || !isRead) {
+                        hasUnread = true;
+                        break;
+                    }
+                }
+
+                tvNotificationDot.setVisibility(
+                        hasUnread ? View.VISIBLE : View.GONE
+                );
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                tvNotificationDot.setVisibility(View.GONE);
+            }
+        };
+
+        notificationsRef.addValueEventListener(notificationsListener);
+    }
+
+    private void showNoActiveToken() {
+
+        latestTokenId = null;
+        latestQueueId = null;
+
+        tvCurrentPosition.setText("—");
+        tvQueueCategory.setText("You have no active queue");
+        tvEstimatedWait.setText("Join a queue to get started");
     }
 
     private boolean isActiveStatus(String status) {
@@ -358,12 +448,98 @@ public class UserDashboardActivity extends AppCompatActivity {
         return 0;
     }
 
-    private void showMessage(String message) {
+    private String getFirstAvailable(
+            DataSnapshot snapshot,
+            String... keys) {
 
+        for (String key : keys) {
+
+            String value = snapshot.child(key)
+                    .getValue(String.class);
+
+            if (value != null && !value.trim().isEmpty()) {
+                return value.trim();
+            }
+        }
+
+        return null;
+    }
+
+    private void openLatestActiveToken() {
+
+        if (latestTokenId == null) {
+            showMessage("You don't have an active token.");
+            return;
+        }
+
+        Intent intent = new Intent(
+                UserDashboardActivity.this,
+                TokenActivity.class
+        );
+
+        intent.putExtra("tokenId", latestTokenId);
+        intent.putExtra("queueId", latestQueueId);
+
+        startActivity(intent);
+    }
+
+    private void openProfile() {
+        startActivity(new Intent(
+                UserDashboardActivity.this,
+                ProfileActivity.class
+        ));
+    }
+
+    private void openHistory() {
+        startActivity(new Intent(
+                UserDashboardActivity.this,
+                HistoryActivity.class
+        ));
+    }
+
+    private void openMyQueues() {
+        startActivity(new Intent(
+                UserDashboardActivity.this,
+                MyQueueActivity.class
+        ));
+    }
+
+    private void openNotifications() {
+        startActivity(new Intent(
+                UserDashboardActivity.this,
+                NotificationsActivity.class
+        ));
+    }
+
+    private void openExplore() {
+        startActivity(new Intent(
+                UserDashboardActivity.this,
+                ExploreActivity.class
+        ));
+    }
+
+    private void showMessage(String message) {
         Toast.makeText(
                 this,
                 message,
                 Toast.LENGTH_SHORT
         ).show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+
+        if (userRef != null && profileListener != null) {
+            userRef.removeEventListener(profileListener);
+        }
+
+        if (userTokensRef != null && tokensListener != null) {
+            userTokensRef.removeEventListener(tokensListener);
+        }
+
+        if (notificationsRef != null && notificationsListener != null) {
+            notificationsRef.removeEventListener(notificationsListener);
+        }
     }
 }

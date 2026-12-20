@@ -52,8 +52,6 @@ public class FindQueueActivity extends AppCompatActivity {
     private DatabaseReference queuesRef;
     private ValueEventListener queuesListener;
 
-    private FirebaseAuth firebaseAuth;
-
     private final List<QueueItem> allQueues = new ArrayList<>();
     private final List<QueueItem> filteredQueues = new ArrayList<>();
 
@@ -66,13 +64,14 @@ public class FindQueueActivity extends AppCompatActivity {
         setContentView(R.layout.activity_find_queue);
 
         initializeViews();
-        initializeFirebase();
 
-        if (queuesRef == null) {
+        if (!initializeFirebase()) {
+            finish();
             return;
         }
 
         setupListeners();
+        selectCategory("All");
         loadQueues();
     }
 
@@ -92,14 +91,13 @@ public class FindQueueActivity extends AppCompatActivity {
         containerQueueList = findViewById(R.id.containerQueueList);
 
         tvNoQueues = findViewById(R.id.tvNoQueues);
-        tvQueueResultsSubtitle = findViewById(R.id.tvQueueResultsSubtitle);
+        tvQueueResultsSubtitle =
+                findViewById(R.id.tvQueueResultsSubtitle);
     }
 
-    private void initializeFirebase() {
+    private boolean initializeFirebase() {
 
-        firebaseAuth = FirebaseAuth.getInstance();
-
-        if (firebaseAuth.getCurrentUser() == null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
 
             Toast.makeText(
                     this,
@@ -107,118 +105,147 @@ public class FindQueueActivity extends AppCompatActivity {
                     Toast.LENGTH_LONG
             ).show();
 
-            finish();
-            return;
+            return false;
         }
 
-        queuesRef = FirebaseDatabase
-                .getInstance()
+        queuesRef = FirebaseDatabase.getInstance()
                 .getReference("Queues");
+
+        return true;
     }
 
     private void setupListeners() {
 
-        btnBack.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
+        btnBack.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        finish();
+                    }
+                }
+        );
 
-        btnSearchQueue.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                filterQueues();
-            }
-        });
+        btnSearchQueue.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        filterQueues();
+                    }
+                }
+        );
 
         etSearchQueue.addTextChangedListener(new TextWatcher() {
 
             @Override
             public void beforeTextChanged(
-                    CharSequence s, int start, int count, int after) {
+                    CharSequence s,
+                    int start,
+                    int count,
+                    int after) {
             }
 
             @Override
             public void onTextChanged(
-                    CharSequence s, int start, int before, int count) {
+                    CharSequence s,
+                    int start,
+                    int before,
+                    int count) {
                 filterQueues();
             }
 
             @Override
-            public void afterTextChanged(Editable s) {
+            public void afterTextChanged(Editable editable) {
             }
         });
 
-        chipAll.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                selectCategory("All");
-            }
-        });
+        chipAll.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        selectCategory("All");
+                    }
+                }
+        );
 
-        chipHospital.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                selectCategory("Hospital");
-            }
-        });
+        chipHospital.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        selectCategory("Hospital");
+                    }
+                }
+        );
 
-        chipBank.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                selectCategory("Bank");
-            }
-        });
+        chipBank.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        selectCategory("Bank");
+                    }
+                }
+        );
 
-        chipOther.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                selectCategory("Other");
-            }
-        });
+        chipOther.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        selectCategory("Other");
+                    }
+                }
+        );
 
-        btnSortQueues.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
+        btnSortQueues.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
 
-                sortByWaitTime = !sortByWaitTime;
+                        sortByWaitTime = !sortByWaitTime;
 
-                btnSortQueues.setText(
-                        sortByWaitTime ? "⇅  Wait Time" : "⇅  Sort"
-                );
+                        btnSortQueues.setText(
+                                sortByWaitTime
+                                        ? "⇅  Wait Time"
+                                        : "⇅  Sort"
+                        );
 
-                filterQueues();
-            }
-        });
+                        filterQueues();
+                    }
+                }
+        );
 
-        btnUseLocation.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
+        btnUseLocation.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
 
-                Intent intent = new Intent(
-                        FindQueueActivity.this,
-                        LocationActivity.class
-                );
+                        Intent intent = new Intent(
+                                FindQueueActivity.this,
+                                LocationActivity.class
+                        );
 
-                startActivity(intent);
-            }
-        });
+                        startActivity(intent);
+                    }
+                }
+        );
     }
 
     private void loadQueues() {
 
-        tvQueueResultsSubtitle.setText("Loading available queues...");
+        tvQueueResultsSubtitle.setText(
+                "Loading available queues..."
+        );
+
         tvNoQueues.setVisibility(View.GONE);
 
         queuesListener = new ValueEventListener() {
 
             @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
+            public void onDataChange(
+                    @NonNull DataSnapshot snapshot) {
 
                 allQueues.clear();
 
-                for (DataSnapshot queueSnapshot : snapshot.getChildren()) {
+                for (DataSnapshot queueSnapshot :
+                        snapshot.getChildren()) {
 
                     QueueItem item = new QueueItem();
 
@@ -229,7 +256,8 @@ public class FindQueueActivity extends AppCompatActivity {
                             "name",
                             "queueName",
                             "shopName",
-                            "hospitalName"
+                            "hospitalName",
+                            "organizationName"
                     );
 
                     item.category = getStringValue(
@@ -258,6 +286,7 @@ public class FindQueueActivity extends AppCompatActivity {
                     item.waitTime = getIntValue(
                             queueSnapshot,
                             "estimatedWait",
+                            "estimatedWaitMinutes",
                             "waitTime",
                             "estimatedWaitTime"
                     );
@@ -274,33 +303,39 @@ public class FindQueueActivity extends AppCompatActivity {
                             item.status
                     );
 
-                    if (item.name != null &&
-                            !item.name.trim().isEmpty()) {
-
-                        if (item.category == null) {
-                            item.category = "Other";
-                        }
-
-                        if (item.service == null) {
-                            item.service = "General Service";
-                        }
-
-                        if (item.location == null) {
-                            item.location = "Location not provided";
-                        }
-
-                        allQueues.add(item);
+                    if (item.name == null
+                            || item.name.trim().isEmpty()) {
+                        continue;
                     }
+
+                    if (item.category == null) {
+                        item.category = "Other";
+                    }
+
+                    if (item.service == null) {
+                        item.service = "General Service";
+                    }
+
+                    if (item.location == null) {
+                        item.location = "Location not provided";
+                    }
+
+                    allQueues.add(item);
                 }
 
                 filterQueues();
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
+            public void onCancelled(
+                    @NonNull DatabaseError error) {
 
                 tvQueueResultsSubtitle.setText(
                         "Unable to load queues"
+                );
+
+                tvNoQueues.setText(
+                        "Unable to load queues. Please try again."
                 );
 
                 tvNoQueues.setVisibility(View.VISIBLE);
@@ -350,9 +385,11 @@ public class FindQueueActivity extends AppCompatActivity {
             }
 
             if (value instanceof String) {
+
                 try {
                     return Integer.parseInt((String) value);
                 } catch (NumberFormatException ignored) {
+                    // Continue checking other field names.
                 }
             }
         }
@@ -370,63 +407,38 @@ public class FindQueueActivity extends AppCompatActivity {
             return (Boolean) active;
         }
 
-        if (status != null) {
-            return status.equalsIgnoreCase("open")
-                    || status.equalsIgnoreCase("active");
-        }
-
-        return false;
+        return status != null
+                && (status.equalsIgnoreCase("open")
+                || status.equalsIgnoreCase("active"));
     }
 
     private void selectCategory(String category) {
 
         selectedCategory = category;
 
-        chipAll.setBackgroundResource(
-                category.equals("All")
-                        ? R.drawable.bg_selected
-                        : R.drawable.bg_chip
-        );
-
-        chipHospital.setBackgroundResource(
-                category.equals("Hospital")
-                        ? R.drawable.bg_selected
-                        : R.drawable.bg_chip
-        );
-
-        chipBank.setBackgroundResource(
-                category.equals("Bank")
-                        ? R.drawable.bg_selected
-                        : R.drawable.bg_chip
-        );
-
-        chipOther.setBackgroundResource(
-                category.equals("Other")
-                        ? R.drawable.bg_selected
-                        : R.drawable.bg_chip
-        );
-
-        chipAll.setTextColor(
-                category.equals("All") ? Color.WHITE :
-                        Color.rgb(81, 65, 138)
-        );
-
-        chipHospital.setTextColor(
-                category.equals("Hospital") ? Color.WHITE :
-                        Color.rgb(81, 65, 138)
-        );
-
-        chipBank.setTextColor(
-                category.equals("Bank") ? Color.WHITE :
-                        Color.rgb(81, 65, 138)
-        );
-
-        chipOther.setTextColor(
-                category.equals("Other") ? Color.WHITE :
-                        Color.rgb(81, 65, 138)
-        );
+        updateChip(chipAll, category.equals("All"));
+        updateChip(chipHospital, category.equals("Hospital"));
+        updateChip(chipBank, category.equals("Bank"));
+        updateChip(chipOther, category.equals("Other"));
 
         filterQueues();
+    }
+
+    private void updateChip(
+            TextView chip,
+            boolean selected) {
+
+        chip.setBackgroundResource(
+                selected
+                        ? R.drawable.bg_selected
+                        : R.drawable.bg_chip
+        );
+
+        chip.setTextColor(
+                selected
+                        ? Color.WHITE
+                        : Color.rgb(81, 65, 138)
+        );
     }
 
     private void filterQueues() {
@@ -440,25 +452,32 @@ public class FindQueueActivity extends AppCompatActivity {
 
         for (QueueItem item : allQueues) {
 
-            boolean categoryMatches =
-                    selectedCategory.equals("All") ||
-                            item.category.equalsIgnoreCase(selectedCategory);
+            boolean categoryMatches;
 
-            if (selectedCategory.equals("Other")) {
+            if (selectedCategory.equals("All")) {
+                categoryMatches = true;
+
+            } else if (selectedCategory.equals("Other")) {
+
                 categoryMatches =
-                        !item.category.equalsIgnoreCase("Hospital") &&
-                                !item.category.equalsIgnoreCase("Bank");
+                        !item.category.equalsIgnoreCase("Hospital")
+                                && !item.category.equalsIgnoreCase("Bank");
+
+            } else {
+
+                categoryMatches =
+                        item.category.equalsIgnoreCase(selectedCategory);
             }
 
             String searchable =
-                    item.name + " " +
-                            item.category + " " +
-                            item.service + " " +
-                            item.location;
+                    item.name + " "
+                            + item.category + " "
+                            + item.service + " "
+                            + item.location;
 
-            boolean searchMatches =
-                    searchable.toLowerCase(Locale.getDefault())
-                            .contains(query);
+            boolean searchMatches = searchable
+                    .toLowerCase(Locale.getDefault())
+                    .contains(query);
 
             if (categoryMatches && searchMatches) {
                 filteredQueues.add(item);
@@ -495,11 +514,22 @@ public class FindQueueActivity extends AppCompatActivity {
 
             tvNoQueues.setVisibility(View.VISIBLE);
 
-            tvQueueResultsSubtitle.setText(
-                    allQueues.isEmpty()
-                            ? "No queues have been added yet"
-                            : "No matching queues available"
-            );
+            if (allQueues.isEmpty()) {
+                tvNoQueues.setText(
+                        "No queues have been added yet."
+                );
+                tvQueueResultsSubtitle.setText(
+                        "No queues available"
+                );
+
+            } else {
+                tvNoQueues.setText(
+                        "No matching queues found.\nTry another search or category."
+                );
+                tvQueueResultsSubtitle.setText(
+                        "No matching queues"
+                );
+            }
 
             return;
         }
@@ -507,7 +537,7 @@ public class FindQueueActivity extends AppCompatActivity {
         tvNoQueues.setVisibility(View.GONE);
 
         tvQueueResultsSubtitle.setText(
-                filteredQueues.size() + " available queue(s)"
+                filteredQueues.size() + " queue(s) found"
         );
 
         for (QueueItem item : filteredQueues) {
@@ -525,7 +555,10 @@ public class FindQueueActivity extends AppCompatActivity {
         GradientDrawable cardBackground = new GradientDrawable();
         cardBackground.setColor(Color.WHITE);
         cardBackground.setCornerRadius(dp(19));
-        cardBackground.setStroke(dp(1), Color.rgb(238, 234, 247));
+        cardBackground.setStroke(
+                dp(1),
+                Color.rgb(238, 234, 247)
+        );
 
         card.setBackground(cardBackground);
 
@@ -548,11 +581,10 @@ public class FindQueueActivity extends AppCompatActivity {
         icon.setGravity(Gravity.CENTER);
         icon.setBackground(roundBackground("#F0ECFF", 14));
 
-        LinearLayout.LayoutParams iconParams =
-                new LinearLayout.LayoutParams(dp(45), dp(45));
-
-        icon.setLayoutParams(iconParams);
-        header.addView(icon);
+        header.addView(
+                icon,
+                new LinearLayout.LayoutParams(dp(45), dp(45))
+        );
 
         LinearLayout details = new LinearLayout(this);
         details.setOrientation(LinearLayout.VERTICAL);
@@ -602,9 +634,12 @@ public class FindQueueActivity extends AppCompatActivity {
                         : Color.rgb(190, 75, 75)
         );
 
-        status.setBackground(roundBackground(
-                item.open ? "#E5F7F0" : "#FCEAEA", 20
-        ));
+        status.setBackground(
+                roundBackground(
+                        item.open ? "#E5F7F0" : "#FCEAEA",
+                        20
+                )
+        );
 
         header.addView(status);
         card.addView(header);
@@ -627,27 +662,40 @@ public class FindQueueActivity extends AppCompatActivity {
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
 
-        stats.addView(createStat(
-                "WAIT TIME",
-                item.waitTime > 0
-                        ? "~" + item.waitTime + " min"
-                        : "Not available"
-        ));
+        stats.addView(
+                createStat(
+                        "WAIT TIME",
+                        item.waitTime > 0
+                                ? "~" + item.waitTime + " min"
+                                : "Not available"
+                )
+        );
 
-        stats.addView(createStat(
-                "PEOPLE WAITING",
-                item.peopleWaiting + " people"
-        ));
+        stats.addView(
+                createStat(
+                        "PEOPLE WAITING",
+                        item.peopleWaiting + " people"
+                )
+        );
 
         card.addView(stats);
 
         TextView viewButton = new TextView(this);
-        viewButton.setText("View Queue  →");
+        viewButton.setText(
+                item.open ? "View Queue  →" : "Queue Closed"
+        );
+
         viewButton.setTextColor(Color.WHITE);
         viewButton.setTextSize(13);
         viewButton.setTypeface(null, Typeface.BOLD);
         viewButton.setGravity(Gravity.CENTER);
-        viewButton.setBackground(roundBackground("#6653B5", 12));
+
+        viewButton.setBackground(
+                roundBackground(
+                        item.open ? "#6653B5" : "#A9A4B8",
+                        12
+                )
+        );
 
         LinearLayout.LayoutParams buttonParams =
                 new LinearLayout.LayoutParams(
@@ -657,24 +705,16 @@ public class FindQueueActivity extends AppCompatActivity {
 
         buttonParams.topMargin = dp(15);
         viewButton.setLayoutParams(buttonParams);
+        viewButton.setEnabled(item.open);
 
-        viewButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                if (!item.open) {
-                    Toast.makeText(
-                            FindQueueActivity.this,
-                            "This queue is currently closed.",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
-                    return;
+        viewButton.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        openQueue(item);
+                    }
                 }
-
-                openQueue(item);
-            }
-        });
+        );
 
         card.addView(viewButton);
 
@@ -740,11 +780,25 @@ public class FindQueueActivity extends AppCompatActivity {
     }
 
     private int dp(int value) {
-        return (int) (value *
-                getResources().getDisplayMetrics().density);
+
+        return (int) (
+                value * getResources()
+                        .getDisplayMetrics()
+                        .density
+        );
     }
 
     private void openQueue(QueueItem item) {
+
+        if (item.id == null || item.id.trim().isEmpty()) {
+            Toast.makeText(
+                    this,
+                    "Queue ID is missing.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
 
         Intent intent = new Intent(
                 FindQueueActivity.this,

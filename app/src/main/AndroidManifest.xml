@@ -39,6 +39,12 @@
         <activity
             android:name=".AdminNotificationActivity"
             android:exported="false" />
+        <activity
+            android:name=".AddShopActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AddPromotionActivity"
+            android:exported="false" />
         <activity android:name=".TermsActivity" />
         <activity android:name=".PhoneAuthActivity" />
         <activity android:name=".ForgotPasswordActivity" />
@@ -64,6 +70,7 @@
         <activity android:name=".ExploreActivity" />
         <activity android:name=".MyQueueActivity" />
         <activity android:name=".CustomerManagementActivity" />
-    </application>
+        <activity android:name=".CreateQueueActivity" />
 
+    </application>
 </manifest>

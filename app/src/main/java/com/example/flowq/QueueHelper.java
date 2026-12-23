@@ -11,8 +11,19 @@ import java.util.Map;
 
 public final class QueueHelper {
 
+    private static final String STATUS_WAITING = "Waiting";
+    private static final String STATUS_SERVING = "Serving";
+    private static final String STATUS_SERVED = "Served";
+    private static final String STATUS_CANCELLED = "Cancelled";
+    private static final String STATUS_SKIPPED = "Skipped";
+
     private QueueHelper() {
+        // Utility class
     }
+
+    // --------------------------------------------------
+    // SEND CUSTOMER NOTIFICATION
+    // --------------------------------------------------
 
     public static void sendNotification(
             String uid,
@@ -20,58 +31,278 @@ public final class QueueHelper {
             String message,
             String type) {
 
-        if (uid == null || uid.trim().isEmpty()
-                || "walk-in".equalsIgnoreCase(uid)) {
+        if (isEmpty(uid) || "walk-in".equalsIgnoreCase(uid)) {
             return;
         }
 
-        DatabaseReference notificationRef =
-                FirebaseDatabase.getInstance()
-                        .getReference("Notifications")
-                        .child(uid)
-                        .push();
+        DatabaseReference ref = FirebaseDatabase.getInstance()
+                .getReference("Notifications")
+                .child(uid)
+                .push();
+
+        Map<String, Object> data = new HashMap<>();
+
+        data.put("notificationId", ref.getKey());
+        data.put("title", title);
+        data.put("message", message);
+        data.put("type", type);
+        data.put("timestamp", System.currentTimeMillis());
+        data.put("isRead", false);
+
+        ref.setValue(data);
+    }
+
+    // --------------------------------------------------
+    // CUSTOMER TOKEN: SERVING
+    // --------------------------------------------------
+
+    public static void syncServingToken(
+            String uid,
+            String tokenId,
+            String tokenNumber,
+            DatabaseReference.CompletionListener listener) {
+
+        if (isEmpty(uid) || isEmpty(tokenId)) {
+            notifyError(listener, "Customer ID or token ID is missing.");
+            return;
+        }
+
+        updateCustomerToken(
+                uid,
+                tokenId,
+                STATUS_SERVING,
+                "servedAt",
+                "It's your turn!",
+                "Please proceed to the service counter. Token "
+                        + safeText(tokenNumber)
+                        + " is now being served.",
+                listener
+        );
+    }
+
+    // --------------------------------------------------
+    // CUSTOMER TOKEN: COMPLETED
+    // --------------------------------------------------
+
+    public static void syncCompletedToken(
+            String uid,
+            String tokenId,
+            String tokenNumber,
+            DatabaseReference.CompletionListener listener) {
+
+        if (isEmpty(uid) || isEmpty(tokenId)) {
+            notifyError(listener, "Customer ID or token ID is missing.");
+            return;
+        }
+
+        updateCustomerToken(
+                uid,
+                tokenId,
+                STATUS_SERVED,
+                "completedAt",
+                "Service completed",
+                "Your service for token "
+                        + safeText(tokenNumber)
+                        + " has been completed.",
+                listener
+        );
+    }
+
+    // --------------------------------------------------
+    // CUSTOMER TOKEN: CANCELLED OR SKIPPED
+    // --------------------------------------------------
+
+    public static void syncFinalTokenStatus(
+            String uid,
+            String tokenId,
+            String tokenNumber,
+            String status,
+            DatabaseReference.CompletionListener listener) {
+
+        if (isEmpty(uid) || isEmpty(tokenId)) {
+            notifyError(listener, "Customer ID or token ID is missing.");
+            return;
+        }
+
+        if (!STATUS_CANCELLED.equalsIgnoreCase(status)
+                && !STATUS_SKIPPED.equalsIgnoreCase(status)) {
+
+            notifyError(listener, "Unsupported final token status.");
+            return;
+        }
+
+        String title = STATUS_CANCELLED.equalsIgnoreCase(status)
+                ? "Token cancelled"
+                : "Token skipped";
+
+        String message = "Your token "
+                + safeText(tokenNumber)
+                + " has been marked as "
+                + status + ".";
+
+        updateCustomerToken(
+                uid,
+                tokenId,
+                status,
+                STATUS_CANCELLED.equalsIgnoreCase(status)
+                        ? "cancelledAt" : "skippedAt",
+                title,
+                message,
+                listener
+        );
+    }
+
+    // --------------------------------------------------
+    // COMMON CUSTOMER TOKEN UPDATE
+    // --------------------------------------------------
+
+    private static void updateCustomerToken(
+            String uid,
+            String tokenId,
+            String status,
+            String timeField,
+            String notificationTitle,
+            String notificationMessage,
+            DatabaseReference.CompletionListener listener) {
+
+        DatabaseReference root =
+                FirebaseDatabase.getInstance().getReference();
+
+        DatabaseReference notificationRef = root
+                .child("Notifications")
+                .child(uid)
+                .push();
+
+        long currentTime = System.currentTimeMillis();
+
+        Map<String, Object> updates = new HashMap<>();
+
+        updates.put(
+                "UserTokens/" + uid + "/" + tokenId + "/status",
+                status
+        );
+
+        updates.put(
+                "UserTokens/" + uid + "/" + tokenId + "/" + timeField,
+                currentTime
+        );
 
         Map<String, Object> notification = new HashMap<>();
 
         notification.put("notificationId", notificationRef.getKey());
-        notification.put("title", title);
-        notification.put("message", message);
-        notification.put("type", type);
-        notification.put("timestamp", System.currentTimeMillis());
+        notification.put("title", notificationTitle);
+        notification.put("message", notificationMessage);
+        notification.put("type", "Queue");
+        notification.put("timestamp", currentTime);
         notification.put("isRead", false);
 
-        notificationRef.setValue(notification);
+        updates.put(
+                "Notifications/" + uid + "/" + notificationRef.getKey(),
+                notification
+        );
+
+        root.updateChildren(updates, listener);
     }
+
+    // --------------------------------------------------
+    // UPDATE TOKEN STATUS IN BOTH DATABASE LOCATIONS
+    // --------------------------------------------------
+
+    public static void updateTokenStatus(
+            String uid,
+            String tokenId,
+            String status,
+            DatabaseReference.CompletionListener listener) {
+
+        if (isEmpty(tokenId) || isEmpty(status)) {
+            notifyError(listener, "Token ID or status is missing.");
+            return;
+        }
+
+        DatabaseReference root =
+                FirebaseDatabase.getInstance().getReference();
+
+        Map<String, Object> updates = new HashMap<>();
+
+        updates.put("Tokens/" + tokenId + "/status", status);
+
+        if (!isEmpty(uid)) {
+            updates.put(
+                    "UserTokens/" + uid + "/" + tokenId + "/status",
+                    status
+            );
+        }
+
+        long currentTime = System.currentTimeMillis();
+
+        if (STATUS_SERVING.equalsIgnoreCase(status)) {
+            updates.put("Tokens/" + tokenId + "/servedAt", currentTime);
+
+            if (!isEmpty(uid)) {
+                updates.put(
+                        "UserTokens/" + uid + "/" + tokenId + "/servedAt",
+                        currentTime
+                );
+            }
+        } else if (STATUS_SERVED.equalsIgnoreCase(status)) {
+            updates.put("Tokens/" + tokenId + "/completedAt", currentTime);
+
+            if (!isEmpty(uid)) {
+                updates.put(
+                        "UserTokens/" + uid + "/" + tokenId + "/completedAt",
+                        currentTime
+                );
+            }
+        } else if (STATUS_CANCELLED.equalsIgnoreCase(status)) {
+            updates.put("Tokens/" + tokenId + "/cancelledAt", currentTime);
+
+            if (!isEmpty(uid)) {
+                updates.put(
+                        "UserTokens/" + uid + "/" + tokenId + "/cancelledAt",
+                        currentTime
+                );
+            }
+        }
+
+        root.updateChildren(updates, listener);
+    }
+
+    // --------------------------------------------------
+    // ADMIN ACTIVITY LOG
+    // --------------------------------------------------
 
     public static void logAdminAction(
             String adminUid,
             String title,
             String description) {
 
-        if (adminUid == null || adminUid.trim().isEmpty()) {
+        if (isEmpty(adminUid)) {
             return;
         }
 
-        DatabaseReference logRef =
-                FirebaseDatabase.getInstance()
-                        .getReference("ActivityLogs")
-                        .child(adminUid)
-                        .push();
+        DatabaseReference ref = FirebaseDatabase.getInstance()
+                .getReference("ActivityLogs")
+                .child(adminUid)
+                .push();
 
-        Map<String, Object> log = new HashMap<>();
+        Map<String, Object> data = new HashMap<>();
 
-        log.put("logId", logRef.getKey());
-        log.put("title", title);
-        log.put("description", description);
-        log.put("timestamp", System.currentTimeMillis());
-        log.put("type", "Queue");
+        data.put("activityId", ref.getKey());
+        data.put("title", title);
+        data.put("description", description);
+        data.put("timestamp", System.currentTimeMillis());
+        data.put("type", "Queue");
 
-        logRef.setValue(log);
+        ref.setValue(data);
     }
+
+    // --------------------------------------------------
+    // RECALCULATE QUEUE STATISTICS
+    // --------------------------------------------------
 
     public static void updateQueueStatistics(final String queueId) {
 
-        if (queueId == null || queueId.trim().isEmpty()) {
+        if (isEmpty(queueId)) {
             return;
         }
 
@@ -88,6 +319,7 @@ public final class QueueHelper {
                         int serving = 0;
                         int completed = 0;
                         int cancelled = 0;
+                        int skipped = 0;
 
                         for (DataSnapshot token : snapshot.getChildren()) {
 
@@ -103,19 +335,20 @@ public final class QueueHelper {
                                     token.child("status")
                                             .getValue(String.class);
 
-                            if (status == null) {
+                            if (isEmpty(status)) {
                                 continue;
                             }
 
-                            if (isWaitingStatus(status)) {
+                            if (isWaiting(status)) {
                                 waiting++;
-                            } else if (status.equalsIgnoreCase("Serving")) {
+                            } else if (STATUS_SERVING.equalsIgnoreCase(status)) {
                                 serving++;
-                            } else if (status.equalsIgnoreCase("Served")
-                                    || status.equalsIgnoreCase("Completed")) {
+                            } else if (STATUS_SERVED.equalsIgnoreCase(status)) {
                                 completed++;
-                            } else if (status.equalsIgnoreCase("Cancelled")) {
+                            } else if (STATUS_CANCELLED.equalsIgnoreCase(status)) {
                                 cancelled++;
+                            } else if (STATUS_SKIPPED.equalsIgnoreCase(status)) {
+                                skipped++;
                             }
                         }
 
@@ -124,15 +357,23 @@ public final class QueueHelper {
                         updates.put("peopleWaiting", waiting);
                         updates.put("waitingCount", waiting);
                         updates.put("currentWaiting", waiting);
+
                         updates.put("currentlyServing", serving);
 
                         updates.put("completedCount", completed);
-                        updates.put("cancelledCount", cancelled);
+                        updates.put("servedCount", completed);
 
+                        updates.put("cancelledCount", cancelled);
+                        updates.put("skippedCount", skipped);
+
+                        // Estimated waiting time: 5 minutes per person.
                         updates.put("estimatedWait", waiting * 5);
                         updates.put("estimatedWaitTime", waiting * 5);
 
-                        updates.put("updatedAt", System.currentTimeMillis());
+                        updates.put(
+                                "updatedAt",
+                                System.currentTimeMillis()
+                        );
 
                         root.child("Queues")
                                 .child(queueId)
@@ -141,17 +382,111 @@ public final class QueueHelper {
 
                     @Override
                     public void onCancelled(DatabaseError error) {
-                        // Firebase permission or connection error.
+                        // Firebase read permission or connection error.
                     }
                 }
         );
     }
 
-    public static boolean isWaitingStatus(String status) {
+    // --------------------------------------------------
+    // FIND WAITING TOKEN COUNT
+    // --------------------------------------------------
+
+    public static void getWaitingCount(
+            String queueId,
+            final WaitingCountListener listener) {
+
+        if (isEmpty(queueId) || listener == null) {
+            return;
+        }
+
+        FirebaseDatabase.getInstance()
+                .getReference("Tokens")
+                .addListenerForSingleValueEvent(
+                        new ValueEventListener() {
+
+                            @Override
+                            public void onDataChange(DataSnapshot snapshot) {
+
+                                int count = 0;
+
+                                for (DataSnapshot token :
+                                        snapshot.getChildren()) {
+
+                                    String tokenQueueId =
+                                            token.child("queueId")
+                                                    .getValue(String.class);
+
+                                    String status =
+                                            token.child("status")
+                                                    .getValue(String.class);
+
+                                    if (queueId.equals(tokenQueueId)
+                                            && isWaiting(status)) {
+                                        count++;
+                                    }
+                                }
+
+                                listener.onCountReceived(count);
+                            }
+
+                            @Override
+                            public void onCancelled(DatabaseError error) {
+                                listener.onError(error);
+                            }
+                        }
+                );
+    }
+
+    // --------------------------------------------------
+    // WAITING COUNT CALLBACK
+    // --------------------------------------------------
+
+    public interface WaitingCountListener {
+
+        void onCountReceived(int count);
+
+        void onError(DatabaseError error);
+    }
+
+    // --------------------------------------------------
+    // ERROR CALLBACK
+    // --------------------------------------------------
+
+    private static void notifyError(
+            DatabaseReference.CompletionListener listener,
+            String message) {
+
+        if (listener != null) {
+            listener.onComplete(
+                    DatabaseError.fromException(
+                            new IllegalArgumentException(message)
+                    ),
+                    null
+            );
+        }
+    }
+
+    // --------------------------------------------------
+    // HELPER METHODS
+    // --------------------------------------------------
+
+    private static boolean isWaiting(String status) {
 
         return status != null
                 && (status.equalsIgnoreCase("Waiting")
                 || status.equalsIgnoreCase("Pending")
                 || status.equalsIgnoreCase("Next"));
+    }
+
+    private static boolean isEmpty(String value) {
+
+        return value == null || value.trim().isEmpty();
+    }
+
+    private static String safeText(String value) {
+
+        return value == null || value.trim().isEmpty()
+                ? "N/A" : value;
     }
 }

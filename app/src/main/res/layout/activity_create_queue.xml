@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F7F5FF"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="22dp">
+
+        <TextView
+            android:id="@+id/btnBack"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="←  Back"
+            android:textColor="#6138D8"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:padding="8dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="Create New Queue"
+            android:textColor="#17136F"
+            android:textSize="26sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:text="Set up a new service queue for your customers."
+            android:textColor="#77718F"
+            android:textSize="13sp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="25dp"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="QUEUE INFORMATION"
+                android:textColor="#6138D8"
+                android:textStyle="bold"
+                android:textSize="12sp"/>
+
+            <EditText
+                android:id="@+id/etQueueName"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="14dp"
+                android:hint="Queue name *"
+                android:singleLine="true"
+                android:padding="12dp"
+                android:background="@drawable/bg_outline_button"/>
+
+            <EditText
+                android:id="@+id/etCategory"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:hint="Category (General, Medical, Banking)"
+                android:singleLine="true"
+                android:padding="12dp"
+                android:background="@drawable/bg_outline_button"/>
+
+            <EditText
+                android:id="@+id/etService"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:hint="Service name *"
+                android:singleLine="true"
+                android:padding="12dp"
+                android:background="@drawable/bg_outline_button"/>
+
+            <EditText
+                android:id="@+id/etDescription"
+                android:layout_width="match_parent"
+                android:layout_height="95dp"
+                android:layout_marginTop="12dp"
+                android:hint="Service description"
+                android:gravity="top"
+                android:padding="12dp"
+                android:background="@drawable/bg_outline_button"/>
+
+            <EditText
+                android:id="@+id/etLocation"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:hint="Location / Address"
+                android:singleLine="true"
+                android:padding="12dp"
+                android:background="@drawable/bg_outline_button"/>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="22dp"
+                android:background="#EEEAF7"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="QUEUE SETTINGS"
+                android:textColor="#6138D8"
+                android:textStyle="bold"
+                android:textSize="12sp"/>
+
+            <EditText
+                android:id="@+id/etMaxCapacity"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="14dp"
+                android:hint="Maximum capacity"
+                android:inputType="number"
+                android:singleLine="true"
+                android:padding="12dp"
+                android:background="@drawable/bg_outline_button"/>
+
+            <EditText
+                android:id="@+id/etEstimatedWait"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:hint="Estimated service time (minutes)"
+                android:inputType="number"
+                android:singleLine="true"
+                android:padding="12dp"
+                android:background="@drawable/bg_outline_button"/>
+
+            <EditText
+                android:id="@+id/etOpeningTime"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:hint="Opening time (e.g. 09:00 AM)"
+                android:singleLine="true"
+                android:padding="12dp"
+                android:background="@drawable/bg_outline_button"/>
+
+            <EditText
+                android:id="@+id/etClosingTime"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:hint="Closing time (e.g. 06:00 PM)"
+                android:singleLine="true"
+                android:padding="12dp"
+                android:background="@drawable/bg_outline_button"/>
+
+            <Button
+                android:id="@+id/btnSaveQueue"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="25dp"
+                android:background="@drawable/bg_primary_button"
+                android:text="Create Queue"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:id="@+id/tvQueueMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:textColor="#77718F"
+                android:textSize="12sp"/>
+
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:text="FlowQ • Skip the Wait. FlowSmarter."
+            android:textColor="#9992B2"
+            android:textSize="11sp"/>
+
+    </LinearLayout>
+</ScrollView>

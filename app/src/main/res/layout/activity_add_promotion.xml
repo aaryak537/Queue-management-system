@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:background="#F7F5FF"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="22dp">
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Go back"
+                android:src="@android:drawable/ic_media_previous"
+                app:tint="#6138D8" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Create Promotion"
+                android:textColor="#17136F"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Promotion Details"
+            android:textColor="#17136F"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:paddingBottom="12dp" />
+
+        <EditText
+            android:id="@+id/etPromotionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Promotion title *"
+            android:inputType="textCapSentences"
+            android:padding="14dp"
+            android:backgroundTint="#6138D8" />
+
+        <EditText
+            android:id="@+id/etPromotionDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Promotion description *"
+            android:gravity="top"
+            android:minLines="3"
+            android:inputType="textCapSentences|textMultiLine"
+            android:padding="14dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#6138D8" />
+
+        <EditText
+            android:id="@+id/etPromotionOffer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Offer (e.g. 20% OFF or Buy 1 Get 1)"
+            android:inputType="textCapSentences"
+            android:padding="14dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#6138D8" />
+
+        <EditText
+            android:id="@+id/etPromotionCategory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#6138D8"
+            android:hint="Category"
+            android:inputType="textCapWords"
+            android:padding="14dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Select Shop"
+            android:textColor="#17136F"
+            android:textStyle="bold"
+            android:textSize="15sp"
+            android:layout_marginTop="20dp"
+            android:paddingBottom="8dp" />
+
+        <Spinner
+            android:id="@+id/spinnerPromotionShop"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:backgroundTint="#6138D8"
+            android:padding="8dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Start date*"
+            android:textColor="#17136F"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/etPromotionStartDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="#6138D8"
+            android:inputType="date"
+            android:padding="14dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="End date *"
+            android:textColor="#17136F"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/etPromotionEndDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="#6138D8"
+            android:inputType="date"
+            android:padding="14dp" />
+
+        <TextView
+            android:id="@+id/tvPromotionMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textSize="14sp"
+            android:paddingTop="12dp"
+            android:paddingBottom="8dp" />
+
+        <Button
+            android:id="@+id/btnSavePromotion"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="#6138D8"
+            android:text="Save Promotion"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp" />
+
+    </LinearLayout>
+</ScrollView>

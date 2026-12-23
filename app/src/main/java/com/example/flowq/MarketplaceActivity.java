@@ -11,11 +11,14 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.content.Intent;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
@@ -24,11 +27,12 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class MarketplaceActivity extends AppCompatActivity {
@@ -49,7 +53,9 @@ public class MarketplaceActivity extends AppCompatActivity {
     private ValueEventListener shopsListener;
     private ValueEventListener promotionsListener;
 
-    private final List<Record> shops = new ArrayList<Record>();
+    private final List<Record> shops =
+            new ArrayList<Record>();
+
     private final List<Record> promotions =
             new ArrayList<Record>();
 
@@ -89,6 +95,10 @@ public class MarketplaceActivity extends AppCompatActivity {
         verifyAdminAndLoad();
     }
 
+    // =====================================================
+    // INITIALIZE VIEWS
+    // =====================================================
+
     private void initializeViews() {
 
         tvShopCount = findViewById(R.id.tvShopCount);
@@ -101,30 +111,58 @@ public class MarketplaceActivity extends AppCompatActivity {
         layoutPromotionList =
                 findViewById(R.id.layoutPromotionList);
 
+        // OPEN ADD SHOP SCREEN
         findViewById(R.id.btnAddShop).setOnClickListener(
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        showShopDialog(null);
+
+                        if (!adminVerified) {
+                            toast("Admin verification is pending.");
+                            return;
+                        }
+
+                        Intent intent = new Intent(
+                                MarketplaceActivity.this,
+                                AddShopActivity.class
+                        );
+
+                        startActivity(intent);
                     }
                 }
         );
 
+        // OPEN CREATE PROMOTION SCREEN
         findViewById(R.id.btnAddPromotion).setOnClickListener(
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        showPromotionDialog(null);
+
+                        if (!adminVerified) {
+                            toast("Admin verification is pending.");
+                            return;
+                        }
+
+                        Intent intent = new Intent(
+                                MarketplaceActivity.this,
+                                AddPromotionActivity.class
+                        );
+
+                        startActivity(intent);
                     }
                 }
         );
     }
 
+    // =====================================================
+    // ADMIN VERIFICATION
+    // =====================================================
+
     private void verifyAdminAndLoad() {
 
         adminRef.child("active").get()
                 .addOnSuccessListener(
-                        new com.google.android.gms.tasks.OnSuccessListener<DataSnapshot>() {
+                        new OnSuccessListener<DataSnapshot>() {
                             @Override
                             public void onSuccess(DataSnapshot snapshot) {
 
@@ -132,28 +170,35 @@ public class MarketplaceActivity extends AppCompatActivity {
                                         snapshot.getValue(Boolean.class);
 
                                 if (active == null || !active) {
+                                    adminVerified = false;
                                     toast("Admin access is not active.");
                                     finish();
                                     return;
                                 }
 
                                 adminVerified = true;
+
                                 loadShops();
                                 loadPromotions();
                             }
                         }
                 )
                 .addOnFailureListener(
-                        new com.google.android.gms.tasks.OnFailureListener() {
+                        new OnFailureListener() {
                             @Override
                             public void onFailure(
                                     @NonNull Exception error) {
 
-                                toast("Unable to verify admin access.");
+                                toast("Unable to verify admin access: "
+                                        + error.getMessage());
                             }
                         }
                 );
     }
+
+    // =====================================================
+    // LOAD SHOPS
+    // =====================================================
 
     private void loadShops() {
 
@@ -174,6 +219,7 @@ public class MarketplaceActivity extends AppCompatActivity {
                     Record record = new Record();
 
                     record.id = item.getKey();
+
                     record.title = text(
                             item,
                             "shopName",
@@ -201,13 +247,17 @@ public class MarketplaceActivity extends AppCompatActivity {
             public void onCancelled(
                     @NonNull DatabaseError error) {
 
-                toast("Unable to load shops: " +
-                        error.getMessage());
+                toast("Unable to load shops: "
+                        + error.getMessage());
             }
         };
 
         shopsRef.addValueEventListener(shopsListener);
     }
+
+    // =====================================================
+    // LOAD PROMOTIONS
+    // =====================================================
 
     private void loadPromotions() {
 
@@ -258,8 +308,8 @@ public class MarketplaceActivity extends AppCompatActivity {
             public void onCancelled(
                     @NonNull DatabaseError error) {
 
-                toast("Unable to load promotions: " +
-                        error.getMessage());
+                toast("Unable to load promotions: "
+                        + error.getMessage());
             }
         };
 
@@ -267,6 +317,10 @@ public class MarketplaceActivity extends AppCompatActivity {
                 promotionsListener
         );
     }
+
+    // =====================================================
+    // CHECK ACTIVE STATUS
+    // =====================================================
 
     private boolean getActive(DataSnapshot item) {
 
@@ -283,35 +337,44 @@ public class MarketplaceActivity extends AppCompatActivity {
                 && !"paused".equalsIgnoreCase(status);
     }
 
+    // =====================================================
+    // RENDER LISTS
+    // =====================================================
+
     private void renderRecords() {
 
         layoutShopList.removeAllViews();
         layoutPromotionList.removeAllViews();
 
         tvShopCount.setText(String.valueOf(shops.size()));
+
         tvPromotionCount.setText(
                 String.valueOf(promotions.size())
         );
 
-        tvShopEmpty.setVisibility(
-                shops.isEmpty() ? View.VISIBLE : View.GONE
-        );
-
-        tvPromotionEmpty.setVisibility(
-                promotions.isEmpty() ? View.VISIBLE : View.GONE
-        );
-
         if (shops.isEmpty()) {
+
+            tvShopEmpty.setVisibility(View.VISIBLE);
             layoutShopList.addView(tvShopEmpty);
+
         } else {
+
+            tvShopEmpty.setVisibility(View.GONE);
+
             for (Record shop : shops) {
                 addRecordCard(layoutShopList, shop, true);
             }
         }
 
         if (promotions.isEmpty()) {
+
+            tvPromotionEmpty.setVisibility(View.VISIBLE);
             layoutPromotionList.addView(tvPromotionEmpty);
+
         } else {
+
+            tvPromotionEmpty.setVisibility(View.GONE);
+
             for (Record promotion : promotions) {
                 addRecordCard(
                         layoutPromotionList,
@@ -322,6 +385,10 @@ public class MarketplaceActivity extends AppCompatActivity {
         }
     }
 
+    // =====================================================
+    // CREATE LISTING CARD
+    // =====================================================
+
     private void addRecordCard(
             LinearLayout parent,
             final Record record,
@@ -330,7 +397,13 @@ public class MarketplaceActivity extends AppCompatActivity {
         LinearLayout card = new LinearLayout(this);
 
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(15), dp(14), dp(15), dp(14));
+
+        card.setPadding(
+                dp(15),
+                dp(14),
+                dp(15),
+                dp(14)
+        );
 
         GradientDrawable background = new GradientDrawable();
         background.setColor(0xFFF9F8FF);
@@ -465,9 +538,16 @@ public class MarketplaceActivity extends AppCompatActivity {
         return view;
     }
 
-    // SHOP FORM
+    // =====================================================
+    // SHOP EDIT FORM
+    // =====================================================
 
     private void showShopDialog(final Record existing) {
+
+        if (!adminVerified) {
+            toast("Admin verification is pending.");
+            return;
+        }
 
         final boolean editing = existing != null;
 
@@ -520,25 +600,18 @@ public class MarketplaceActivity extends AppCompatActivity {
                 value(data, "imageUrl", "shopImage")
         );
 
-        new AlertDialog.Builder(this)
-                .setTitle(editing ? "Edit Shop" : "Add Shop")
-                .setView(wrapForm(form))
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton(
-                        editing ? "Save Changes" : "Add Shop",
-                        null
-                )
-                .create();
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(editing ? "Edit Shop" : "Add Shop")
-                .setView(wrapForm(form))
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton(
-                        editing ? "Save Changes" : "Add Shop",
-                        null
-                )
-                .create();
+        final AlertDialog dialog =
+                new AlertDialog.Builder(this)
+                        .setTitle(
+                                editing ? "Edit Shop" : "Add New Shop"
+                        )
+                        .setView(wrapForm(form))
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton(
+                                editing ? "Save Changes" : "Add Shop",
+                                null
+                        )
+                        .create();
 
         dialog.setOnShowListener(
                 new android.content.DialogInterface.OnShowListener() {
@@ -546,49 +619,52 @@ public class MarketplaceActivity extends AppCompatActivity {
                     public void onShow(
                             android.content.DialogInterface dialogInterface) {
 
-                        dialog.getButton(
-                                AlertDialog.BUTTON_POSITIVE
-                        ).setOnClickListener(
-                                new View.OnClickListener() {
-                                    @Override
-                                    public void onClick(View view) {
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                                .setOnClickListener(
+                                        new View.OnClickListener() {
+                                            @Override
+                                            public void onClick(View view) {
 
-                                        String shopName = field(name);
-                                        String shopCategory = field(category);
-                                        String shopDescription = field(description);
-                                        String shopAddress = field(address);
+                                                String shopName = field(name);
+                                                String shopCategory = field(category);
+                                                String shopDescription = field(description);
+                                                String shopAddress = field(address);
 
-                                        if (shopName.isEmpty()
-                                                || shopCategory.isEmpty()
-                                                || shopDescription.isEmpty()
-                                                || shopAddress.isEmpty()) {
+                                                if (shopName.isEmpty()
+                                                        || shopCategory.isEmpty()
+                                                        || shopDescription.isEmpty()
+                                                        || shopAddress.isEmpty()) {
 
-                                            toast("Complete all required shop fields.");
-                                            return;
+                                                    toast("Complete all required shop fields.");
+                                                    return;
+                                                }
+
+                                                saveShop(
+                                                        existing,
+                                                        editing,
+                                                        shopName,
+                                                        shopCategory,
+                                                        shopDescription,
+                                                        shopAddress,
+                                                        field(phone),
+                                                        field(hours),
+                                                        field(image)
+                                                );
+
+                                                dialog.dismiss();
+                                            }
                                         }
-
-                                        saveShop(
-                                                existing,
-                                                editing,
-                                                shopName,
-                                                shopCategory,
-                                                shopDescription,
-                                                shopAddress,
-                                                field(phone),
-                                                field(hours),
-                                                field(image)
-                                        );
-
-                                        dialog.dismiss();
-                                    }
-                                }
-                        );
+                                );
                     }
                 }
         );
 
         dialog.show();
     }
+
+    // =====================================================
+    // SAVE SHOP
+    // =====================================================
 
     private void saveShop(
             Record existing,
@@ -601,7 +677,15 @@ public class MarketplaceActivity extends AppCompatActivity {
             String hours,
             String image) {
 
-        String id = editing
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !adminVerified) {
+            toast("Admin access required.");
+            return;
+        }
+
+        final String id = editing
                 ? existing.id
                 : shopsRef.push().getKey();
 
@@ -619,7 +703,9 @@ public class MarketplaceActivity extends AppCompatActivity {
         Map<String, Object> values =
                 new HashMap<String, Object>();
 
+        values.put("shopId", id);
         values.put("shopName", shopName);
+        values.put("name", shopName);
         values.put("category", category);
         values.put("description", description);
         values.put("address", address);
@@ -632,17 +718,18 @@ public class MarketplaceActivity extends AppCompatActivity {
 
         if (!editing) {
             values.put("createdAt", now);
+            values.put("createdBy", user.getUid());
         }
 
         shopsRef.child(id).updateChildren(values)
                 .addOnSuccessListener(
-                        new com.google.android.gms.tasks.OnSuccessListener<Void>() {
+                        new OnSuccessListener<Void>() {
                             @Override
                             public void onSuccess(Void unused) {
 
                                 toast(editing
-                                        ? "Shop updated."
-                                        : "Shop added.");
+                                        ? "Shop updated successfully."
+                                        : "Shop added successfully.");
 
                                 logMarketplaceAction(
                                         editing
@@ -654,21 +741,28 @@ public class MarketplaceActivity extends AppCompatActivity {
                         }
                 )
                 .addOnFailureListener(
-                        new com.google.android.gms.tasks.OnFailureListener() {
+                        new OnFailureListener() {
                             @Override
                             public void onFailure(
                                     @NonNull Exception error) {
 
-                                toast("Shop save failed: " +
-                                        error.getMessage());
+                                toast("Shop save failed: "
+                                        + error.getMessage());
                             }
                         }
                 );
     }
 
-    // PROMOTION FORM
+    // =====================================================
+    // PROMOTION EDIT FORM
+    // =====================================================
 
     private void showPromotionDialog(final Record existing) {
+
+        if (!adminVerified) {
+            toast("Admin verification is pending.");
+            return;
+        }
 
         final boolean editing = existing != null;
 
@@ -719,17 +813,20 @@ public class MarketplaceActivity extends AppCompatActivity {
                 value(data, "endDate")
         );
 
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(editing
-                        ? "Edit Promotion"
-                        : "Create Promotion")
-                .setView(wrapForm(form))
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton(
-                        editing ? "Save Changes" : "Create",
-                        null
-                )
-                .create();
+        final AlertDialog dialog =
+                new AlertDialog.Builder(this)
+                        .setTitle(
+                                editing
+                                        ? "Edit Promotion"
+                                        : "Create Promotion"
+                        )
+                        .setView(wrapForm(form))
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton(
+                                editing ? "Save Changes" : "Create",
+                                null
+                        )
+                        .create();
 
         dialog.setOnShowListener(
                 new android.content.DialogInterface.OnShowListener() {
@@ -737,47 +834,91 @@ public class MarketplaceActivity extends AppCompatActivity {
                     public void onShow(
                             android.content.DialogInterface dialogInterface) {
 
-                        dialog.getButton(
-                                AlertDialog.BUTTON_POSITIVE
-                        ).setOnClickListener(
-                                new View.OnClickListener() {
-                                    @Override
-                                    public void onClick(View view) {
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                                .setOnClickListener(
+                                        new View.OnClickListener() {
+                                            @Override
+                                            public void onClick(View view) {
 
-                                        String promotionTitle = field(title);
-                                        String promotionDescription = field(description);
-                                        String promotionOffer = field(offer);
+                                                String promotionTitle = field(title);
+                                                String promotionDescription = field(description);
+                                                String promotionOffer = field(offer);
 
-                                        if (promotionTitle.isEmpty()
-                                                || promotionDescription.isEmpty()
-                                                || promotionOffer.isEmpty()) {
+                                                String start = field(startDate);
+                                                String end = field(endDate);
 
-                                            toast("Enter title, description and offer.");
-                                            return;
+                                                if (promotionTitle.isEmpty()
+                                                        || promotionDescription.isEmpty()
+                                                        || promotionOffer.isEmpty()) {
+
+                                                    toast("Enter title, description and offer.");
+                                                    return;
+                                                }
+
+                                                if (!validDate(start)
+                                                        || !validDate(end)) {
+
+                                                    toast("Use date format YYYY-MM-DD.");
+                                                    return;
+                                                }
+
+                                                if (!start.isEmpty()
+                                                        && !end.isEmpty()
+                                                        && start.compareTo(end) > 0) {
+
+                                                    toast("End date cannot be before start date.");
+                                                    return;
+                                                }
+
+                                                savePromotion(
+                                                        existing,
+                                                        editing,
+                                                        promotionTitle,
+                                                        promotionDescription,
+                                                        promotionOffer,
+                                                        field(category),
+                                                        field(shopId),
+                                                        start,
+                                                        end
+                                                );
+
+                                                dialog.dismiss();
+                                            }
                                         }
-
-                                        savePromotion(
-                                                existing,
-                                                editing,
-                                                promotionTitle,
-                                                promotionDescription,
-                                                promotionOffer,
-                                                field(category),
-                                                field(shopId),
-                                                field(startDate),
-                                                field(endDate)
-                                        );
-
-                                        dialog.dismiss();
-                                    }
-                                }
-                        );
+                                );
                     }
                 }
         );
 
         dialog.show();
     }
+
+    // =====================================================
+    // DATE VALIDATION
+    // =====================================================
+
+    private boolean validDate(String date) {
+
+        if (date == null || date.trim().isEmpty()) {
+            return true;
+        }
+
+        SimpleDateFormat format =
+                new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+
+        format.setLenient(false);
+
+        try {
+            format.parse(date);
+            return date.matches("\\d{4}-\\d{2}-\\d{2}");
+        } catch (ParseException error) {
+            return false;
+        }
+    }
+
+    // =====================================================
+    // SAVE PROMOTION
+    // =====================================================
 
     private void savePromotion(
             Record existing,
@@ -790,7 +931,15 @@ public class MarketplaceActivity extends AppCompatActivity {
             String startDate,
             String endDate) {
 
-        String id = editing
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !adminVerified) {
+            toast("Admin access required.");
+            return;
+        }
+
+        final String id = editing
                 ? existing.id
                 : promotionsRef.push().getKey();
 
@@ -808,7 +957,9 @@ public class MarketplaceActivity extends AppCompatActivity {
         Map<String, Object> values =
                 new HashMap<String, Object>();
 
+        values.put("promotionId", id);
         values.put("title", title);
+        values.put("promotionName", title);
         values.put("description", description);
         values.put("offer", offer);
         values.put("category", category);
@@ -821,17 +972,18 @@ public class MarketplaceActivity extends AppCompatActivity {
 
         if (!editing) {
             values.put("createdAt", now);
+            values.put("createdBy", user.getUid());
         }
 
         promotionsRef.child(id).updateChildren(values)
                 .addOnSuccessListener(
-                        new com.google.android.gms.tasks.OnSuccessListener<Void>() {
+                        new OnSuccessListener<Void>() {
                             @Override
                             public void onSuccess(Void unused) {
 
                                 toast(editing
-                                        ? "Promotion updated."
-                                        : "Promotion created.");
+                                        ? "Promotion updated successfully."
+                                        : "Promotion created successfully.");
 
                                 logMarketplaceAction(
                                         editing
@@ -843,23 +995,30 @@ public class MarketplaceActivity extends AppCompatActivity {
                         }
                 )
                 .addOnFailureListener(
-                        new com.google.android.gms.tasks.OnFailureListener() {
+                        new OnFailureListener() {
                             @Override
                             public void onFailure(
                                     @NonNull Exception error) {
 
-                                toast("Promotion save failed: " +
-                                        error.getMessage());
+                                toast("Promotion save failed: "
+                                        + error.getMessage());
                             }
                         }
                 );
     }
 
+    // =====================================================
     // ACTIVATE / DEACTIVATE
+    // =====================================================
 
     private void toggleRecord(
             final Record record,
             boolean isShop) {
+
+        if (!adminVerified || record.id == null) {
+            toast("Admin access required.");
+            return;
+        }
 
         DatabaseReference ref = isShop
                 ? shopsRef.child(record.id)
@@ -871,6 +1030,7 @@ public class MarketplaceActivity extends AppCompatActivity {
                 new HashMap<String, Object>();
 
         updates.put("isActive", newState);
+
         updates.put(
                 "status",
                 newState ? "Active" : "Inactive"
@@ -880,7 +1040,7 @@ public class MarketplaceActivity extends AppCompatActivity {
 
         ref.updateChildren(updates)
                 .addOnSuccessListener(
-                        new com.google.android.gms.tasks.OnSuccessListener<Void>() {
+                        new OnSuccessListener<Void>() {
                             @Override
                             public void onSuccess(Void unused) {
 
@@ -898,29 +1058,36 @@ public class MarketplaceActivity extends AppCompatActivity {
                         }
                 )
                 .addOnFailureListener(
-                        new com.google.android.gms.tasks.OnFailureListener() {
+                        new OnFailureListener() {
                             @Override
                             public void onFailure(
                                     @NonNull Exception error) {
 
-                                toast("Status update failed: " +
-                                        error.getMessage());
+                                toast("Status update failed: "
+                                        + error.getMessage());
                             }
                         }
                 );
     }
 
+    // =====================================================
     // DELETE
+    // =====================================================
 
     private void confirmDelete(
             final Record record,
             final boolean isShop) {
 
+        if (!adminVerified || record.id == null) {
+            toast("Admin access required.");
+            return;
+        }
+
         new AlertDialog.Builder(this)
                 .setTitle("Delete listing?")
                 .setMessage(
-                        "Permanently delete \"" +
-                                record.title + "\"?"
+                        "Permanently delete \""
+                                + record.title + "\"?"
                 )
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(
@@ -937,7 +1104,7 @@ public class MarketplaceActivity extends AppCompatActivity {
 
                                 ref.removeValue()
                                         .addOnSuccessListener(
-                                                new com.google.android.gms.tasks.OnSuccessListener<Void>() {
+                                                new OnSuccessListener<Void>() {
                                                     @Override
                                                     public void onSuccess(Void unused) {
 
@@ -951,13 +1118,13 @@ public class MarketplaceActivity extends AppCompatActivity {
                                                 }
                                         )
                                         .addOnFailureListener(
-                                                new com.google.android.gms.tasks.OnFailureListener() {
+                                                new OnFailureListener() {
                                                     @Override
                                                     public void onFailure(
                                                             @NonNull Exception error) {
 
-                                                        toast("Delete failed: " +
-                                                                error.getMessage());
+                                                        toast("Delete failed: "
+                                                                + error.getMessage());
                                                     }
                                                 }
                                         );
@@ -967,7 +1134,9 @@ public class MarketplaceActivity extends AppCompatActivity {
                 .show();
     }
 
+    // =====================================================
     // FORM HELPERS
+    // =====================================================
 
     private LinearLayout createForm() {
 
@@ -1006,6 +1175,7 @@ public class MarketplaceActivity extends AppCompatActivity {
         input.setTextSize(14);
         input.setHint(hint);
         input.setText(initial);
+
         input.setPadding(
                 dp(10),
                 dp(9),
@@ -1042,12 +1212,15 @@ public class MarketplaceActivity extends AppCompatActivity {
 
         for (String key : fields) {
 
-            String result =
-                    data.child(key).getValue(String.class);
+            Object result = data.child(key).getValue();
 
-            if (result != null &&
-                    !result.trim().isEmpty()) {
-                return result;
+            if (result != null) {
+
+                String text = String.valueOf(result);
+
+                if (!text.trim().isEmpty()) {
+                    return text;
+                }
             }
         }
 
@@ -1062,8 +1235,8 @@ public class MarketplaceActivity extends AppCompatActivity {
 
             Object result = data.child(key).getValue();
 
-            if (result != null &&
-                    !String.valueOf(result).trim().isEmpty()) {
+            if (result != null
+                    && !String.valueOf(result).trim().isEmpty()) {
 
                 return String.valueOf(result);
             }
@@ -1072,7 +1245,9 @@ public class MarketplaceActivity extends AppCompatActivity {
         return "";
     }
 
-    // ADMIN ACTIVITY LOG
+    // =====================================================
+    // ACTIVITY LOG
+    // =====================================================
 
     private void logMarketplaceAction(
             String title,
@@ -1081,7 +1256,7 @@ public class MarketplaceActivity extends AppCompatActivity {
         FirebaseUser user =
                 FirebaseAuth.getInstance().getCurrentUser();
 
-        if (user == null) {
+        if (user == null || activityLogsRef == null) {
             return;
         }
 
@@ -1098,6 +1273,10 @@ public class MarketplaceActivity extends AppCompatActivity {
 
         logRef.setValue(log);
     }
+
+    // =====================================================
+    // UTILITIES
+    // =====================================================
 
     private int dp(int value) {
 
@@ -1118,6 +1297,24 @@ public class MarketplaceActivity extends AppCompatActivity {
         ).show();
     }
 
+    // =====================================================
+    // REFRESH WHEN RETURNING TO MARKETPLACE
+    // =====================================================
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        if (adminVerified) {
+            loadShops();
+            loadPromotions();
+        }
+    }
+
+    // =====================================================
+    // REMOVE FIREBASE LISTENERS
+    // =====================================================
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
@@ -1126,8 +1323,8 @@ public class MarketplaceActivity extends AppCompatActivity {
             shopsRef.removeEventListener(shopsListener);
         }
 
-        if (promotionsRef != null &&
-                promotionsListener != null) {
+        if (promotionsRef != null
+                && promotionsListener != null) {
 
             promotionsRef.removeEventListener(
                     promotionsListener
@@ -1135,11 +1332,16 @@ public class MarketplaceActivity extends AppCompatActivity {
         }
     }
 
+    // =====================================================
+    // RECORD MODEL
+    // =====================================================
+
     private static class Record {
 
         String id;
         String title = "";
         String description = "";
+
         boolean active;
 
         DataSnapshot data;

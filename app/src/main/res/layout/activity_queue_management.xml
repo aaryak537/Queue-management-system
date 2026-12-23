@@ -12,7 +12,6 @@
         android:orientation="vertical"
         android:padding="18dp">
 
-        <!-- HEADER -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -227,7 +226,7 @@
                 android:paddingHorizontal="12dp" />
         </LinearLayout>
 
-        <!-- COUNTER 01 -->
+        <!-- COUNTER 1 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -325,7 +324,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- COUNTER 02 -->
+        <!-- COUNTER 2 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -423,7 +422,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- COUNTER 03 -->
+        <!-- COUNTER 3 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -550,18 +549,6 @@
             android:textColor="@color/white"
             android:textSize="14sp"
             android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btnSkipCurrent"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_outline_button"
-            android:enabled="false"
-            android:text="Skip Current Customer"
-            android:textAllCaps="false"
-            android:textColor="@color/flowq_purple"
-            android:textSize="13sp" />
 
         <Button
             android:id="@+id/btnAddCustomerBottom"

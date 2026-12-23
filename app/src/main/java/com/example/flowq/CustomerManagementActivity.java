@@ -4,7 +4,6 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -28,58 +27,44 @@ import java.util.Locale;
 
 public class CustomerManagementActivity extends AppCompatActivity {
 
-    private FirebaseAuth auth;
-
-    private DatabaseReference adminRef;
-    private DatabaseReference usersRef;
-
-    private ValueEventListener adminListener;
-    private ValueEventListener usersListener;
-
-    private boolean adminVerified = false;
-    private boolean dataLoaded = false;
-
     private EditText etSearchCustomer;
 
     private TextView tvCustomerTotal;
     private TextView tvCustomerCountDescription;
     private TextView tvVisibleCustomerCount;
     private TextView tvCustomerEmpty;
-    private TextView tvCustomerLiveStatus;
 
     private LinearLayout customerListContainer;
 
+    private DatabaseReference usersRef;
+    private ValueEventListener usersListener;
+
     private final ArrayList<CustomerItem> allCustomers =
-            new ArrayList<CustomerItem>();
+            new ArrayList<>();
+
+    private boolean dataLoaded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_customer_management);
 
-        auth = FirebaseAuth.getInstance();
-
-        if (auth.getCurrentUser() == null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
             finish();
             return;
         }
 
-        String uid = auth.getCurrentUser().getUid();
-
-        DatabaseReference root =
-                FirebaseDatabase.getInstance().getReference();
-
-        adminRef = root.child("Admin").child(uid);
-        usersRef = root.child("Users");
-
         initializeViews();
-        setupSearch();
-        showLoading();
-    }
 
-    // --------------------------------------------------
-    // INITIALIZATION
-    // --------------------------------------------------
+        usersRef = FirebaseDatabase.getInstance()
+                .getReference("Users");
+
+        setupSearch();
+
+        showLoading();
+
+        attachCustomerListener();
+    }
 
     private void initializeViews() {
 
@@ -98,135 +83,36 @@ public class CustomerManagementActivity extends AppCompatActivity {
         tvCustomerEmpty =
                 findViewById(R.id.tvCustomerEmpty);
 
-        tvCustomerLiveStatus =
-                findViewById(R.id.tvCustomerLiveStatus);
-
         customerListContainer =
                 findViewById(R.id.customerListContainer);
     }
 
     private void showLoading() {
 
-        dataLoaded = false;
-
         tvCustomerTotal.setText("—");
 
         tvCustomerCountDescription.setText(
-                "Verifying administrator access..."
+                "Loading customer records..."
         );
 
         tvVisibleCustomerCount.setText("Loading");
 
         tvCustomerEmpty.setVisibility(View.GONE);
-
-        tvCustomerLiveStatus.setText("● Checking");
     }
 
     // --------------------------------------------------
-    // ADMIN VERIFICATION
-    // --------------------------------------------------
-
-    private void verifyAdmin() {
-
-        detachAdminListener();
-
-        adminListener = new ValueEventListener() {
-
-            @Override
-            public void onDataChange(
-                    @NonNull DataSnapshot snapshot) {
-
-                Boolean active =
-                        snapshot.child("active").getValue(Boolean.class);
-
-                if (active == null || !active) {
-
-                    adminVerified = false;
-
-                    detachCustomerListener();
-
-                    dataLoaded = false;
-
-                    tvCustomerTotal.setText("—");
-
-                    tvCustomerCountDescription.setText(
-                            "Administrator access is inactive."
-                    );
-
-                    tvVisibleCustomerCount.setText("Unavailable");
-
-                    tvCustomerLiveStatus.setText("● Offline");
-
-                    customerListContainer.removeAllViews();
-
-                    tvCustomerEmpty.setText(
-                            "You do not have active administrator access."
-                    );
-
-                    tvCustomerEmpty.setVisibility(View.VISIBLE);
-
-                    Toast.makeText(
-                            CustomerManagementActivity.this,
-                            "Admin access is inactive.",
-                            Toast.LENGTH_LONG
-                    ).show();
-
-                    finish();
-                    return;
-                }
-
-                adminVerified = true;
-
-                tvCustomerLiveStatus.setText("● Live");
-
-                attachCustomerListener();
-            }
-
-            @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
-
-                adminVerified = false;
-
-                detachCustomerListener();
-
-                tvCustomerLiveStatus.setText("● Error");
-
-                Toast.makeText(
-                        CustomerManagementActivity.this,
-                        "Admin verification failed: "
-                                + error.getMessage(),
-                        Toast.LENGTH_LONG
-                ).show();
-
-                finish();
-            }
-        };
-
-        adminRef.addValueEventListener(adminListener);
-    }
-
-    // --------------------------------------------------
-    // LIVE CUSTOMER LISTENER
+    // FIREBASE CUSTOMER LISTENER
     // --------------------------------------------------
 
     private void attachCustomerListener() {
 
         detachCustomerListener();
 
-        if (!adminVerified) {
-            return;
-        }
-
         usersListener = new ValueEventListener() {
 
             @Override
             public void onDataChange(
                     @NonNull DataSnapshot snapshot) {
-
-                if (!adminVerified) {
-                    return;
-                }
 
                 allCustomers.clear();
 
@@ -238,7 +124,8 @@ public class CustomerManagementActivity extends AppCompatActivity {
                             "role"
                     );
 
-                    if (!isCustomerRole(role)) {
+                    if (role == null
+                            || !role.equalsIgnoreCase("Customer")) {
                         continue;
                     }
 
@@ -276,12 +163,8 @@ public class CustomerManagementActivity extends AppCompatActivity {
 
                     item.uid = uid;
                     item.name = name;
-                    item.email = email == null
-                            ? "Not available" : email;
-
-                    item.phone = phone == null
-                            ? "Not available" : phone;
-
+                    item.email = email == null ? "Not available" : email;
+                    item.phone = phone == null ? "Not available" : phone;
                     item.image = image;
 
                     allCustomers.add(item);
@@ -290,7 +173,6 @@ public class CustomerManagementActivity extends AppCompatActivity {
                 Collections.sort(
                         allCustomers,
                         new Comparator<CustomerItem>() {
-
                             @Override
                             public int compare(
                                     CustomerItem first,
@@ -316,8 +198,6 @@ public class CustomerManagementActivity extends AppCompatActivity {
                                 + " registered customers"
                 );
 
-                tvCustomerLiveStatus.setText("● Live");
-
                 filterCustomers(
                         etSearchCustomer.getText().toString()
                 );
@@ -337,10 +217,8 @@ public class CustomerManagementActivity extends AppCompatActivity {
 
                 tvVisibleCustomerCount.setText("Unavailable");
 
-                tvCustomerLiveStatus.setText("● Error");
-
                 tvCustomerEmpty.setText(
-                        "Unable to load customers. Check admin access and Firebase rules."
+                        "Unable to load customers. Check admin access and connection."
                 );
 
                 tvCustomerEmpty.setVisibility(View.VISIBLE);
@@ -359,20 +237,17 @@ public class CustomerManagementActivity extends AppCompatActivity {
         usersRef.addValueEventListener(usersListener);
     }
 
-    private boolean isCustomerRole(String role) {
-
-        return role != null &&
-                (role.equalsIgnoreCase("Customer")
-                        || role.equalsIgnoreCase("User"));
-    }
-
     private String getStringValue(
             DataSnapshot snapshot,
             String field) {
 
         Object value = snapshot.child(field).getValue();
 
-        return value == null ? null : String.valueOf(value);
+        if (value == null) {
+            return null;
+        }
+
+        return String.valueOf(value);
     }
 
     // --------------------------------------------------
@@ -403,8 +278,7 @@ public class CustomerManagementActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void afterTextChanged(
-                            Editable editable) {
+                    public void afterTextChanged(Editable editable) {
                     }
                 }
         );
@@ -443,11 +317,9 @@ public class CustomerManagementActivity extends AppCompatActivity {
         }
 
         tvVisibleCustomerCount.setText(
-                visibleCount + (
-                        visibleCount == 1
-                                ? " result"
-                                : " results"
-                )
+                visibleCount + (visibleCount == 1
+                        ? " result"
+                        : " results")
         );
 
         if (visibleCount == 0) {
@@ -470,8 +342,7 @@ public class CustomerManagementActivity extends AppCompatActivity {
     // CUSTOMER CARD
     // --------------------------------------------------
 
-    private void addCustomerCard(
-            final CustomerItem customer) {
+    private void addCustomerCard(final CustomerItem customer) {
 
         LinearLayout card = new LinearLayout(this);
 
@@ -501,7 +372,7 @@ public class CustomerManagementActivity extends AppCompatActivity {
         LinearLayout topRow = new LinearLayout(this);
 
         topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        topRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
         TextView initial = new TextView(this);
 
@@ -516,7 +387,9 @@ public class CustomerManagementActivity extends AppCompatActivity {
 
         initial.setTextSize(17);
 
-        initial.setGravity(Gravity.CENTER);
+        initial.setGravity(
+                android.view.Gravity.CENTER
+        );
 
         initial.setTypeface(
                 null,
@@ -558,26 +431,18 @@ public class CustomerManagementActivity extends AppCompatActivity {
         TextView name = new TextView(this);
 
         name.setText(customer.name);
-
         name.setTextColor(
                 getResources().getColor(R.color.flowq_navy)
         );
-
         name.setTextSize(15);
-
-        name.setTypeface(
-                null,
-                android.graphics.Typeface.BOLD
-        );
+        name.setTypeface(null, android.graphics.Typeface.BOLD);
 
         TextView email = new TextView(this);
 
         email.setText(customer.email);
-
         email.setTextColor(
                 getResources().getColor(R.color.flowq_secondary)
         );
-
         email.setTextSize(11);
         email.setMaxLines(1);
 
@@ -588,7 +453,6 @@ public class CustomerManagementActivity extends AppCompatActivity {
 
         arrow.setText("›");
         arrow.setTextSize(27);
-
         arrow.setTextColor(
                 getResources().getColor(R.color.flowq_purple)
         );
@@ -602,11 +466,9 @@ public class CustomerManagementActivity extends AppCompatActivity {
         TextView phone = new TextView(this);
 
         phone.setText("Phone: " + customer.phone);
-
         phone.setTextColor(
                 getResources().getColor(R.color.flowq_secondary)
         );
-
         phone.setTextSize(11);
 
         LinearLayout.LayoutParams phoneParams =
@@ -623,7 +485,6 @@ public class CustomerManagementActivity extends AppCompatActivity {
 
         card.setOnClickListener(
                 new View.OnClickListener() {
-
                     @Override
                     public void onClick(View view) {
                         showCustomerDetails(customer);
@@ -666,18 +527,6 @@ public class CustomerManagementActivity extends AppCompatActivity {
         );
     }
 
-    // --------------------------------------------------
-    // LISTENER CLEANUP
-    // --------------------------------------------------
-
-    private void detachAdminListener() {
-
-        if (adminRef != null && adminListener != null) {
-            adminRef.removeEventListener(adminListener);
-            adminListener = null;
-        }
-    }
-
     private void detachCustomerListener() {
 
         if (usersRef != null && usersListener != null) {
@@ -686,35 +535,23 @@ public class CustomerManagementActivity extends AppCompatActivity {
         }
     }
 
-    // --------------------------------------------------
-    // LIFECYCLE
-    // --------------------------------------------------
-
     @Override
     protected void onStart() {
         super.onStart();
 
-        if (auth.getCurrentUser() == null) {
-            finish();
-            return;
+        if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+            attachCustomerListener();
         }
-
-        verifyAdmin();
     }
 
     @Override
     protected void onStop() {
         super.onStop();
-
-        detachAdminListener();
         detachCustomerListener();
-
-        adminVerified = false;
-        dataLoaded = false;
     }
 
     // --------------------------------------------------
-    // CUSTOMER MODEL
+    // CUSTOMER DATA MODEL
     // --------------------------------------------------
 
     private static class CustomerItem {

@@ -1,789 +1,439 @@
 # 🚦 FlowQ — Smart Queue Management System
 
 <p align="center">
-
-<img src="https://img.shields.io/badge/Platform-Android-brightgreen?style=for-the-badge&logo=android" />
-<img src="https://img.shields.io/badge/Language-Java-orange?style=for-the-badge&logo=openjdk" />
-<img src="https://img.shields.io/badge/UI-XML%20%7C%20Material%20Design-blue?style=for-the-badge&logo=materialdesign" />
-<img src="https://img.shields.io/badge/Backend-Firebase-FFCA28?style=for-the-badge&logo=firebase" />
-<img src="https://img.shields.io/badge/Database-Firestore-FFA000?style=for-the-badge&logo=firebase" />
-<img src="https://img.shields.io/badge/Min%20SDK-26-success?style=for-the-badge" />
-
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/Language-Java-orange?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java" />
+  <img src="https://img.shields.io/badge/UI-XML%20%7C%20Material%20Design-6750A4?style=for-the-badge&logo=materialdesign&logoColor=white" alt="XML and Material Design" />
+  <img src="https://img.shields.io/badge/Backend-Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase" />
+  <img src="https://img.shields.io/badge/Database-Realtime%20Database-FFA000?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase Realtime Database" />
+  <img src="https://img.shields.io/badge/Min%20SDK-26-success?style=for-the-badge" alt="Minimum SDK 26" />
 </p>
 
 <p align="center">
-  <b>A Smart, Real-Time Digital Queue Management System</b>
-</p>
-
-<p align="center">
-  Replace physical waiting lines with digital tokens, live queue tracking and intelligent waiting-time visibility.
-</p>
-
-<p align="center">
-  <a href="#-overview">Overview</a> •
-  <a href="#-features">Features</a> •
-  <a href="#-tech-stack">Tech Stack</a> •
-  <a href="#-setup">Setup</a>
+  <strong>Skip the Wait. FlowSmarter.</strong><br />
+  A mobile-first digital queue management system for customers and service administrators.
 </p>
 
 ---
 
-## 📖 Table of Contents
+## 📌 About FlowQ
 
-<details>
-<summary><b>Click to expand</b></summary>
+**FlowQ** is an Android-based smart queue management application that helps customers join service queues digitally and follow their token status without waiting in a crowded physical line.
 
-* [🚦 FlowQ — Smart Queue Management System](#-flowq--smart-queue-management-system)
-* [📖 Table of Contents](#-table-of-contents)
-* [🎯 Overview](#-overview)
-* [❗ Problem Statement](#-problem-statement)
-* [💡 Proposed Solution](#-proposed-solution)
-* [🎯 Aim](#-aim)
-* [✨ Features](#-features)
-* [🛠️ Technology Stack](#️-technology-stack)
-* [⚡ Real-Time Queue Updates](#-real-time-queue-updates)
-* [🔐 Security](#-security)
-* [📂 Project Structure](#-project-structure)
-* [⚙️ Setup](#️-setup)
-* [🚀 Getting Started](#-getting-started)
-* [💎 What Makes FlowQ Different](#-what-makes-flowq-different)
-* [📊 Feature Comparison](#-feature-comparison)
-* [🔮 Planned Additions](#-planned-additions)
-* [🤝 Contribution](#-contribution)
-* [📜 License](#-license)
-* [⭐ Support](#-support)
+The application provides separate experiences for **Customers** and **Administrators**. Customers can discover available queues, join a queue, view their tokens, follow queue progress, receive in-app updates and explore participating shops and promotions. Administrators can manage queues and tokens, monitor activity and maintain shop and promotion information.
 
-</details>
+FlowQ is designed for practical service environments such as clinics, hospitals, local service centres, shops and other places where people regularly wait for assistance.
 
----
+> **The goal:** make waiting more predictable for customers and queue operations easier for service providers.
 
-# 🎯 Overview
+## ❗ The Problem
 
-**FlowQ** is a mobile-based **Smart Queue Management System** designed to digitize traditional physical queues.
+| Challenge | Impact |
+|---|---|
+| Physical waiting lines | Customers spend time standing in crowded areas. |
+| Limited queue visibility | People may not know how many customers are ahead. |
+| Manual token handling | Staff need to manage and communicate queue changes manually. |
+| Uncertain waiting time | Customers find it difficult to plan their time. |
+| Disconnected service information | Customers may not know about nearby participating shops or offers. |
 
-Instead of standing in a crowded physical line, customers can:
+## 💡 The FlowQ Solution
 
-* 📲 Register and log in
-* 🏢 Select a service
-* 🎟️ Receive a digital token
-* 📍 Track their live queue position
-* 👥 See the number of people ahead
-* ⏱️ View estimated waiting time
-* 🔔 Receive queue notifications
-* 📜 View their queue history
+FlowQ brings queue access and queue administration into one Android application.
 
-Administrators receive a dedicated dashboard to:
-
-* 📊 Monitor queues
-* 🎟️ Call tokens
-* 📈 View queue statistics
-* 📢 Send announcements
-* ⚙️ Manage services and queue settings
-
-> **FlowQ = Digital Tokens + Live Queue Tracking + Smart Waiting-Time Visibility**
+- Customers can find an available queue and request a digital token.
+- Token and queue information is stored in Firebase Realtime Database.
+- Firebase listeners allow connected screens to respond to database changes.
+- Administrators can manage the queue and update token status.
+- Customer-facing screens can reflect token and service updates.
+- Shops and promotions provide a foundation for connecting local businesses with customers.
 
 ---
 
-# ❗ Problem Statement
+## ✨ Features
 
-Traditional queue systems create several problems:
+### 👤 Customer module
 
-| Problem                 | Description                                                           |
-| ----------------------- | --------------------------------------------------------------------- |
-| 🧍 Long Physical Queues | Customers spend time standing in banks, hospitals and service centers |
-| ❓ No Visibility         | Customers cannot easily know their position or expected waiting time  |
-| 📝 Manual Management    | Staff often depend on manual tokens or basic displays                 |
-| 😓 Poor Experience      | Physical waiting leads to wasted time and crowding                    |
+- Account registration and login.
+- Customer dashboard and profile.
+- Find and view available queues.
+- Join a queue and generate a digital token.
+- View token details and current status.
+- Track queue progress and people ahead where queue data is available.
+- View previous queue activity in History.
+- Receive and view in-app notifications.
+- Explore participating shops and available promotions.
 
-FlowQ addresses these problems by converting the traditional physical queue into a digital, remotely trackable queue.
+### 🛡️ Administrator module
+
+- Administrator account access with role-based checks.
+- Admin dashboard and queue activity overview.
+- Create and manage queues.
+- View queue tokens and manage their status.
+- Serve, complete or cancel tokens according to the queue workflow.
+- Review queue activity and analytics.
+- Manage shop information.
+- Create and manage promotions.
+
+### 🔄 Connected application workflow
+
+| Action | Expected application update |
+|---|---|
+| Administrator creates a queue | The queue becomes available to customers when active and permitted by the database rules. |
+| Customer joins a queue | A token is created and associated with the customer and queue. |
+| Administrator changes token status | The updated status is reflected in customer-facing token views through database listeners. |
+| Token reaches a terminal status | The activity can be reflected in the customer's history. |
+| Queue activity changes | Dashboard and analytics views can use the updated queue/token data. |
+| Administrator updates shops or promotions | Customer Explore screens can display the latest available information. |
+
+*The exact behaviour depends on the current implementation, Firebase configuration and deployed Realtime Database rules. Test each workflow on connected customer and administrator accounts before a production release.*
 
 ---
 
-# 💡 Proposed Solution
+## 🧭 How It Works
 
-FlowQ provides a mobile-based digital queue experience.
-
-### 👤 Customer
+### Customer journey
 
 ```text
-Register / Login
-       ↓
-Select Service
-       ↓
-Receive Digital Token
-       ↓
-Track Live Position
-       ↓
-Monitor Waiting Time
-       ↓
-Receive Notification
-       ↓
-Token Called
+Open FlowQ
+    |
+Register / Sign in
+    |
+Open Find Queue
+    |
+Choose an available queue
+    |
+Join the queue
+    |
+Receive a digital token
+    |
+Track token and queue status
+    |
+Attend when the token is called
+    |
+View completed activity in History
 ```
 
-### 🛡️ Administrator
+### Administrator journey
 
 ```text
-Secure Login
-      ↓
-Live Dashboard
-      ↓
-Call Next Token
-      ↓
-Send Announcement
-      ↓
-Monitor Statistics
-      ↓
-Manage Settings
+Sign in as Administrator
+    |
+Open Admin Dashboard
+    |
+Create or select a queue
+    |
+Monitor waiting tokens
+    |
+Serve / complete / cancel tokens
+    |
+Review queue activity and analytics
+    |
+Manage shops and promotions
 ```
 
----
-
-# 🎯 Aim
-
-> **To develop a smart, mobile-based queue management application that reduces unnecessary physical waiting for customers while giving administrators a real-time system to manage and monitor queues.**
-
----
-
-# ✨ Features
-
-<table>
-<tr>
-<td>🎟️ Digital Token Generation</td>
-<td>🔄 Real-Time Queue Updates</td>
-</tr>
-
-<tr>
-<td>📍 Live Queue Position Tracking</td>
-<td>⏱️ Estimated Waiting Time</td>
-</tr>
-
-<tr>
-<td>🏢 Multiple Service Categories</td>
-<td>📜 User Queue History</td>
-</tr>
-
-<tr>
-<td>📊 Administrator Dashboard</td>
-<td>🎛️ Token Calling & Queue Control</td>
-</tr>
-
-<tr>
-<td>📈 Queue Statistics & Charts</td>
-<td>🔔 Push Notifications</td>
-</tr>
-
-<tr>
-<td>📢 Remote Announcements</td>
-<td>🔐 Role-Based Access Control</td>
-</tr>
-</table>
-
----
-
-# 👤 Customer Module
-
-The customer-facing application allows users to manage their queue experience remotely.
-
-### Core capabilities
-
-* 🔐 User registration and login
-* 🏢 Service selection
-* 🎟️ Digital token generation
-* 📍 Live queue position
-* 👥 People-ahead count
-* ⏱️ Estimated waiting time
-* 🔔 Queue notifications
-* 📜 Queue history
-
----
-
-# 🛡️ Administrator Module
-
-The administrator receives a dedicated interface for real-time queue management.
-
-### Core capabilities
-
-* 🔐 Secure administrator login
-* 📊 Live dashboard
-* 🎟️ Call next token
-* 🎛️ Queue control
-* 📢 Send announcements
-* 📈 Monitor queue statistics
-* ⚙️ Manage service categories
-* 🔐 Role-restricted access
-
----
-
-# 🔄 Workflow
-
-## 👤 User Flow
+### Simplified system architecture
 
 ```text
-┌──────────────────┐
-│ Register / Login │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Select Service   │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Digital Token    │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Live Position    │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Notification     │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Token Called     │
-└──────────────────┘
-```
-
-## 🛡️ Admin Flow
-
-```text
-┌──────────────────┐
-│ Secure Login     │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Live Dashboard   │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Call Next Token  │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Announcement     │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Statistics       │
-└────────┬─────────┘
-         ↓
-┌──────────────────┐
-│ Settings         │
-└──────────────────┘
+          CUSTOMER APP                 ADMIN APP
+               |                          |
+               +------------+-------------+
+                            |
+                    Firebase services
+                            |
+              +-------------+-------------+
+              |                           |
+      Firebase Authentication    Realtime Database
+                                          |
+                    +---------------------+--------------------+
+                    |          |          |         |           |
+                  Users      Queues     Tokens  Notifications  Admin
+                                                       |
+                                             +---------+---------+
+                                             |                   |
+                                           Shops              Promotions
 ```
 
 ---
 
-## Architecture Layers
+## 🛠️ Technology Stack
 
-### 📱 Client Layer
+| Technology | Purpose |
+|---|---|
+| Android Studio | Android application development |
+| Java | Application logic |
+| XML | Android layouts and UI resources |
+| Material Components | UI components and styling |
+| Firebase Authentication | User authentication |
+| Firebase Realtime Database | Cloud-hosted application data and live data listeners |
+| Google Maps / Location services | Location-related functionality where configured |
+| Glide | Image loading |
+| RecyclerView | Scrollable lists |
+| Git and GitHub | Version control and source-code hosting |
 
-**User App**
+### Android configuration
 
-* Registration / Login
-* Service selection
-* Queue joining
-* Live position
-* People ahead
-* Waiting time
-* Queue history
+| Setting | Project configuration |
+|---|---|
+| Application ID / namespace | `com.example.flowq` |
+| Language | Java |
+| Minimum SDK | 26 (Android 8.0) |
+| Compile SDK | 36 |
+| Target SDK | 36 |
+| Java compatibility | Java 11 |
+| Database | Firebase Realtime Database |
 
-**Administrator Dashboard**
-
-* Secure role-restricted login
-* Live statistics
-* Call next / selected token
-* Category management
-* Announcements
-
-### 🌐 Communication Layer
-
-* REST API over HTTPS
-* Firestore real-time listeners
-* Firebase Cloud Messaging
-
-### ☁️ Backend Layer
-
-**Firebase Authentication**
-
-Handles secure registration, login and role-based access.
-
-**Cloud Firestore**
-
-Stores:
-
-* Queue documents
-* Tokens
-* Service categories
-* User profiles
-* Queue history
-
-**Firebase Cloud Messaging**
-
-Used for:
-
-* "You are next" alerts
-* Token-called notifications
-* Administrator announcements
+Dependency versions are maintained in the Gradle build files. Refer to those files for the exact versions used by the current project.
 
 ---
 
-# 🛠️ Technology Stack
+## 🔥 Firebase Data Design
 
-## 📱 Application Layer
+FlowQ uses **Firebase Realtime Database**, not Cloud Firestore.
 
-| Technology                   | Purpose                 |
-| ---------------------------- | ----------------------- |
-| Android Studio               | Android development     |
-| Java                         | Application programming |
-| XML                          | User interface          |
-| Material Design              | UI components           |
-| Android Navigation Component | Navigation              |
-| MPAndroidChart               | Dashboard charts        |
+| Database path | Purpose |
+|---|---|
+| `Users` | Customer and administrator profile information and roles |
+| `Queues` | Queue details and queue configuration |
+| `Tokens` | Token records and their queue status |
+| `Notifications` | User-facing in-app notification records |
+| `Admin` | Administrator-related data |
+| `Analytics` | Queue and activity information used by analytics screens |
+| `Shops` | Participating shop information |
+| `Promotions` | Shop and service promotion information |
+| `Other` | Additional application data, where used |
 
-## 🔥 Backend & Cloud
+The exact child fields and relationships are defined by the Android implementation and Firebase data. The repository's `database.rules.json` file contains the project's Realtime Database rules template.
 
-| Technology               | Purpose            |
-| ------------------------ | ------------------ |
-| Firebase Authentication  | Authentication     |
-| Firebase                 | Backend services   |
-| Firebase Cloud Messaging | Push notifications |
-
-## ⚙️ Platform & Tools
-
-| Technology           | Purpose                    |
-| -------------------- | -------------------------- |
-| Firestore Listeners  | Real-time updates          |
-| REST API over HTTPS  | API communication          |
-| Git                  | Version control            |
-| GitHub               | Repository & collaboration |
-| Android 8.0 / API 26 | Minimum platform           |
-
----
-
-# 🔥 Firebase Architecture
+### Real-time update concept
 
 ```text
-                    FLOWQ
-                      │
-          ┌───────────┴───────────┐
-          │                       │
-       USER APP               ADMIN APP
-          │                       │
-          └───────────┬───────────┘
-                      │
-                 FIREBASE
-                      │
-       ┌──────────────┼──────────────┐
-       │              │              │
-       ▼              ▼              ▼
- Authentication   Firestore         FCM
-       │              │              │
-       ▼              ▼              ▼
-   Login & Roles   Queue Data     Notifications
-                   Tokens
-                   Services
-                   History
+Administrator updates a queue or token
+                  |
+                  v
+       Firebase Realtime Database
+                  |
+                  v
+       Realtime Database listener
+                  |
+          +-------+-------+
+          |               |
+          v               v
+     Admin screen     Customer screen
+          |               |
+          +-------+-------+
+                  |
+           Updated queue view
 ```
+
+Realtime Database listeners help connected screens observe data changes without requiring the user to manually refresh every screen.
+
+> **Notification note:** The app includes an in-app Notifications module backed by database records. Do not assume that operating-system push notifications are enabled unless Firebase Cloud Messaging and its server-side delivery flow are separately configured.
 
 ---
 
-# ⚡ Real-Time Queue Updates
+## 🔐 Security and Privacy
 
-One of FlowQ's important capabilities is **live queue visibility**.
+The project uses Firebase Authentication and Realtime Database security rules as the foundation for access control.
 
-Firestore listeners allow the application to receive queue changes without repeatedly refreshing the screen.
+- Require an authenticated user for protected application data.
+- Keep customer and administrator roles separate.
+- Restrict administrator operations to authorized administrator accounts.
+- Limit customer access to their own profile, tokens and notifications.
+- Validate important data fields and allowed token statuses in database rules.
+- Do not commit private credentials, service-account files or unrestricted API keys.
+- Review and test the deployed Firebase rules before sharing a production build.
+
+### Configure database rules
+
+The repository includes a `database.rules.json` file as a rules reference. Review it carefully and deploy the rules to the correct Firebase Realtime Database instance.
+
+**Important:** Firebase rules must be tested against the actual database structure and every app workflow. A rules file in the repository is not automatically deployed to Firebase.
+
+---
+
+## 📂 Project Structure
 
 ```text
-Admin calls token
-       ↓
-Firestore updated
-       ↓
-Real-time listener detects change
-       ↓
-Customer app updates
-       ↓
-Position / people ahead changes
-       ↓
-Notification can be delivered
+Queue-management-system/
+|
+|-- app/
+|   |-- build.gradle.kts
+|   |-- google-services.json
+|   |
+|   |-- src/
+|       |-- main/
+|           |-- AndroidManifest.xml
+|           |
+|           |-- java/com/example/flowq/
+|           |   |-- Activities
+|           |   |-- Adapters
+|           |   |-- Models
+|           |   |-- Helpers
+|           |
+|           |-- res/
+|               |-- drawable/
+|               |-- layout/
+|               |-- menu/
+|               |-- mipmap/
+|               |-- values/
+|
+|-- database.rules.json
+|-- build.gradle.kts
+|-- settings.gradle.kts
+|-- gradle/
+|-- README.md
 ```
 
-This enables customers to monitor the queue remotely instead of continuously checking a physical display.
+The names above describe the main project areas; consult Android Studio's Project view for the complete current file tree.
 
 ---
 
-# 🔐 Security
+## ⚙️ Setup and Installation
 
-FlowQ incorporates security at the Firebase/backend level.
+### Prerequisites
 
-### Security components
+- Android Studio with a compatible Android SDK.
+- JDK 11 or a compatible JDK configured in Android Studio.
+- A physical Android device or emulator running Android 8.0 (API 26) or later.
+- A Firebase project with the required Android app registered.
 
-* 🔐 Firebase Authentication
-* 🛡️ Firestore Security Rules
-* 🧩 Firebase App Check
-* 👤 Role-based access control
-* 🔒 HTTPS communication
-
-The administrator functionality is restricted to authorized users.
-
----
-
-# 📂 Project Structure
-
-A suggested Android project organization:
-
-```text
-FlowQ/
-│
-├── app/
-│   └── src/
-│       └── main/
-│           ├── java/
-│           │   └── ...
-│           │
-│           ├── res/
-│           │   ├── drawable/
-│           │   ├── layout/
-│           │   ├── navigation/
-│           │   ├── values/
-│           │   └── mipmap/
-│           │
-│           └── AndroidManifest.xml
-│
-├── screenshots/
-│
-├── assets/
-│
-├── README.md
-├── LICENSE
-└── .gitignore
-```
-
-> Update this structure to match the actual repository once the implementation is finalized.
-
----
-
-# ⚙️ Setup
-
-## 1️⃣ Clone the Repository
+### 1. Clone the repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/aaryak537/Queue-management-system.git
+cd Queue-management-system
 ```
 
-```bash
-cd FlowQ
-```
+### 2. Open the project
+
+1. Launch Android Studio.
+2. Select **Open**.
+3. Choose the cloned `Queue-management-system` directory.
+4. Allow Gradle sync to finish.
+5. Resolve any SDK or dependency prompts shown by Android Studio.
+
+### 3. Connect Firebase
+
+1. Create or open a project in the [Firebase Console](https://console.firebase.google.com/).
+2. Register an Android app using the application ID `com.example.flowq`.
+3. Download the Firebase `google-services.json` configuration file.
+4. Place it in the app module directory: `app/google-services.json`.
+5. Enable Firebase Authentication providers required by the app.
+6. Create a Firebase Realtime Database instance.
+7. Review and deploy the project's Realtime Database rules to that instance.
+
+Do not upload personal Firebase credentials or service-account private keys to a public repository. If a configuration file or key has already been exposed, review its access restrictions and rotate credentials where appropriate.
+
+### 4. Configure Google Maps (if using map features)
+
+1. Create an API key in Google Cloud Console.
+2. Enable the required Maps SDK and location-related APIs.
+3. Restrict the key to the Android application and its signing certificate fingerprints.
+4. Apply API restrictions so the key can only access the services the app needs.
+
+Never use an unrestricted Maps API key in a public release.
+
+### 5. Build and run
+
+1. Connect an Android device with USB debugging enabled or start an emulator.
+2. Select the `app` run configuration.
+3. Build and run the application from Android Studio.
+
+Minimum supported Android version: **Android 8.0 (API 26)**.
 
 ---
 
-## 2️⃣ Open in Android Studio
+## 🧪 Testing Checklist
 
-1. Open **Android Studio**
-2. Select **Open**
-3. Choose the cloned FlowQ project
-4. Allow Gradle synchronization to complete
+Before presenting or releasing the app, verify the following on the configured Firebase project:
 
----
+### Authentication
+- [ ] Customer registration and login work.
+- [ ] Administrator access is restricted to authorized accounts.
+- [ ] Sign-out and session handling work correctly.
 
-## 3️⃣ Configure Firebase
+### Customer queue flow
+- [ ] Active queues created by an administrator appear in Find Queue.
+- [ ] A customer can join an available queue.
+- [ ] A token is created with the correct customer and queue association.
+- [ ] My Queues and My Tokens show the expected information.
+- [ ] Token status and queue position update after administrator actions.
+- [ ] Completed or cancelled activity appears correctly in History.
 
-Create/configure a Firebase project and connect the Android application.
+### Administrator flow
+- [ ] An administrator can create and manage queues.
+- [ ] The administrator can serve and update tokens.
+- [ ] Queue counters and dashboard activity reflect database changes.
+- [ ] Analytics display the intended date ranges and values.
 
-Required Firebase components:
+### Notifications and Explore
+- [ ] In-app notifications are created and displayed for the intended events.
+- [ ] Users can mark notifications as read.
+- [ ] Active shops appear in Explore.
+- [ ] Promotion changes are reflected in the customer-facing screen.
 
-* Firebase Authentication
-* Firebase Cloud Messaging
-
----
-
-## 5️⃣ Configure Firestore
-
-Create the required Firestore collections/documents for:
-
-```text
-Users
-Services
-Queues
-Tokens
-History
-Announcements
-```
-
-> The exact database structure should follow the implementation in the repository.
-
----
-
-## 6️⃣ Run the Application
-
-Connect an Android device or start an Android emulator.
-
-Then run:
-
-```text
-▶ Run 'app'
-```
-
-Minimum supported platform:
-
-```text
-Android 8.0
-API 26
-```
+### Security and reliability
+- [ ] Customer accounts cannot perform administrator-only actions.
+- [ ] Users cannot read or modify another customer's private records.
+- [ ] Realtime Database rules allow valid operations and reject unauthorized ones.
+- [ ] Screens handle empty, loading, offline and error states.
+- [ ] The app builds successfully and has been tested on a device or emulator.
 
 ---
 
-# 🚀 Getting Started
+## 🌆 FlowQ and Smart Cities
 
-### 👤 For Customers
+FlowQ fits into the broader idea of **IoT for Smart Cities** by helping local service providers manage customer flow and reduce unnecessary crowding.
 
-```text
-1. Create an account
-2. Login
-3. Select a service
-4. Join the queue
-5. Receive a digital token
-6. Track your position
-7. Monitor waiting time
-8. Receive notification
-9. Attend when your token is called
-```
+The current Android application focuses on software-based queue management using Firebase. It does not require dedicated queue hardware for its core digital-token workflow.
 
-### 🛡️ For Administrators
+### Possible future IoT integration
 
-```text
-1. Login securely
-2. Open dashboard
-3. Monitor active queue
-4. Call next token
-5. Send announcements
-6. Monitor statistics
-7. Manage queue settings
-```
+The following are proposed extensions, not claims about currently implemented hardware:
+
+- **ESP32-based counters:** collect service-area or occupancy data.
+- **Sensors:** estimate the number of people in a waiting area.
+- **Electronic displays:** show the currently serving token in a physical service location.
+- **IoT-to-cloud integration:** send sensor readings to a backend for monitoring and analysis.
+
+These additions could complement the mobile app while keeping digital queue access at the centre of the system.
 
 ---
 
-# 💎 What Makes FlowQ Different?
+## 🏪 Business Model
 
-FlowQ is designed around a simple idea:
+FlowQ can support participating local businesses and service providers through an optional listing and promotion model.
 
-> **Customers should not have to physically stand in a queue just to wait for their turn.**
+| Offering | Potential model |
+|---|---|
+| Basic queue management | Core service for participating providers |
+| Shop listing | Paid listing or subscription for administrators/businesses |
+| Featured promotions | Paid promotional placement for participating shops |
+| Future integrations | Optional IoT hardware and deployment services |
 
-### 🚫 No Hardware Dependency
-
-FlowQ is designed to operate through software using the customer's phone and the operator's phone/tablet.
-
-### ⚡ Real-Time Position
-
-The system uses Firestore listeners to provide live queue information.
-
-### 🏪 Built for a Single Branch
-
-The concept is suitable for a small clinic, branch, service center or shop without requiring an enterprise-scale installation.
-
-### 💰 Low-Cost Architecture
-
-The project uses Firebase as its backend rather than requiring a self-hosted server or dedicated queue hardware.
+The shop-listing and promotion model is a proposed monetization approach for the project. Actual pricing, payments and commercial operations would require a separate implementation.
 
 ---
 
-# 📊 Feature Comparison
+## 🔮 Future Enhancements
 
-| Feature                 | Existing Queue Systems  | FlowQ                        |
-| ----------------------- | ----------------------- | ---------------------------- |
-| Queue Joining           | App / Web / Kiosk       | 📱 Mobile App                |
-| Physical Waiting        | Often Required          | ✅ Virtual Waiting            |
-| Live Tracking           | Basic Status            | 📍 Live Token & Position     |
-| Waiting-Time Prediction | Limited / No            | 🤖 Intelligent Prediction    |
-| Admin Management        | Available               | 📊 Dashboard + Queue Control |
-| Infrastructure          | Hardware / Subscription | ☁️ Firebase-based            |
-
-> FlowQ focuses on combining digital queue management with intelligent waiting-time visibility.
+- More accurate waiting-time estimation using historical queue activity.
+- QR-based walk-in check-in.
+- Customer feedback and service ratings.
+- A customer option to report that they are running late.
+- Dedicated electronic queue displays.
+- ESP32 and sensor integration for occupancy monitoring.
+- Stronger automated testing and release workflows.
+- Production-grade notification delivery and monitoring.
 
 ---
 
-# 🔮 Planned Additions
+## 🤝 Contributing
 
-The project can be extended with additional capabilities during development.
+Contributions, bug reports and suggestions are welcome.
 
-### Planned features
-
-* ⭐ Post-service feedback rating
-* ⏰ "Running late / Request more time"
-* 📱 QR walk-in check-in
-
-These additions can be introduced without changing the core FlowQ queue-management workflow.
-
----
-
-# 🧠 Project Concept
-
-```text
-                 ┌────────────────────┐
-                 │      CUSTOMER      │
-                 └─────────┬──────────┘
-                           │
-                     Join Queue
-                           │
-                           ▼
-                 ┌────────────────────┐
-                 │   DIGITAL TOKEN    │
-                 └─────────┬──────────┘
-                           │
-                           ▼
-                 ┌────────────────────┐
-                 │  LIVE QUEUE STATUS │
-                 └─────────┬──────────┘
-                           │
-              ┌────────────┴────────────┐
-              │                         │
-              ▼                         ▼
-       People Ahead              Waiting Time
-              │                         │
-              └────────────┬────────────┘
-                           │
-                           ▼
-                    🔔 NOTIFICATION
-                           │
-                           ▼
-                    🎟️ TOKEN CALLED
-```
-
----
-
-# 👨‍💻 Development
-
-FlowQ is designed as a collaborative Android project.
-
-### Development stack
-
-```text
-Android Studio
-      +
-Java
-      +
-XML / Material Design
-      +
-Firebase
-      +
-Git & GitHub
-```
-
-Team members can work on separate modules and contribute through GitHub branches and pull requests.
-
----
-
-# 🤝 Contribution
-
-Contributions are welcome.
-
-### Recommended workflow
-
-```text
-Fork
-  ↓
-Create Branch
-  ↓
-Make Changes
-  ↓
-Commit
-  ↓
-Push
-  ↓
-Pull Request
-  ↓
-Review
-  ↓
-Merge
-```
-
-Example:
-
-```bash
-git checkout -b feature/queue-management
-```
-
-```bash
-git add .
-git commit -m "Add queue management feature"
-```
-
-```bash
-git push origin feature/queue-management
-```
-
-Then create a Pull Request on GitHub.
-
----
-
-# 🐛 Issues & Suggestions
-
-Found a bug or have an improvement idea?
-
-Use the GitHub **Issues** section to report:
-
-* 🐛 Bugs
-* 💡 Feature requests
-* 🎨 UI improvements
-* ⚡ Performance issues
-* 🔐 Security concerns
-
----
-
-
-# 🏆 Project Goals
-
-FlowQ aims to provide:
-
-```text
-Less Physical Waiting
-        +
-Better Queue Visibility
-        +
-Simpler Administration
-        +
-Real-Time Communication
-        =
-Better Queue Experience
-```
-
----
-
-# 📜 License
-
-This project is developed as a final-year academic project.
-
----
-
-# ⭐ Support the Project
-
-If you find **FlowQ** interesting:
-
-⭐ Star the repository
-🍴 Fork the project
-🐛 Report issues
-💡 Suggest improvements
-🤝 Contribute to development
-
----
-
-<h2 align="center">🚦 FlowQ</h2>
-
-<p align="center">
-<b>Smart Queue Management System</b>
-</p>
-
-<p align="center">
-Digital Tokens • Live Queue Tracking • Waiting-Time Visibility • Admin Control
-</p>
-
-<p align="center">
-Made with ❤️ using Android + Java + Firebase
-</p>
-
----
-
-<p align="center">
-  <sub>FlowQ — Making queues smarter, one token at a time.</sub>
-</p>
+1. Fork the repository.
+2. Create a feature branch.
+3. Make focused changes.
+4. Test the affected workflow.
+5. Commit and push your changes

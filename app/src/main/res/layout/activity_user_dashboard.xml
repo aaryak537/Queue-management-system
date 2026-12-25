@@ -256,18 +256,18 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="7dp"
-                            android:text="My Queues"
+                            android:text="Find Queues"
                             android:textColor="#17136F"
                             android:textSize="14sp"
-                            android:textStyle="bold"/>
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvMyQueuesSubtitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0 active queue(s)"
+                            android:text="2 active queue(s)"
                             android:textColor="#77718F"
-                            android:textSize="11sp"/>
+                            android:textSize="11sp" />
 
                     </LinearLayout>
 

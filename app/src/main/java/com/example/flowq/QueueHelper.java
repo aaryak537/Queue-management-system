@@ -131,20 +131,22 @@ public final class QueueHelper {
             return;
         }
 
-        String title = STATUS_CANCELLED.equalsIgnoreCase(status)
-                ? "Token cancelled"
-                : "Token skipped";
+        String finalStatus = STATUS_CANCELLED.equalsIgnoreCase(status)
+                ? STATUS_CANCELLED : STATUS_SKIPPED;
+
+        String title = STATUS_CANCELLED.equals(finalStatus)
+                ? "Token cancelled" : "Token skipped";
 
         String message = "Your token "
                 + safeText(tokenNumber)
                 + " has been marked as "
-                + status + ".";
+                + finalStatus + ".";
 
         updateCustomerToken(
                 uid,
                 tokenId,
-                status,
-                STATUS_CANCELLED.equalsIgnoreCase(status)
+                finalStatus,
+                STATUS_CANCELLED.equals(finalStatus)
                         ? "cancelledAt" : "skippedAt",
                 title,
                 message,
@@ -153,7 +155,8 @@ public final class QueueHelper {
     }
 
     // --------------------------------------------------
-    // COMMON CUSTOMER TOKEN UPDATE
+    // UPDATE TOKEN IN BOTH DATABASE LOCATIONS
+    // AND CREATE CUSTOMER NOTIFICATION
     // --------------------------------------------------
 
     private static void updateCustomerToken(
@@ -164,6 +167,11 @@ public final class QueueHelper {
             String notificationTitle,
             String notificationMessage,
             DatabaseReference.CompletionListener listener) {
+
+        if (isEmpty(uid) || isEmpty(tokenId)) {
+            notifyError(listener, "Customer ID or token ID is missing.");
+            return;
+        }
 
         DatabaseReference root =
                 FirebaseDatabase.getInstance().getReference();
@@ -177,6 +185,18 @@ public final class QueueHelper {
 
         Map<String, Object> updates = new HashMap<>();
 
+        // Main token record
+        updates.put(
+                "Tokens/" + tokenId + "/status",
+                status
+        );
+
+        updates.put(
+                "Tokens/" + tokenId + "/" + timeField,
+                currentTime
+        );
+
+        // Customer's token record
         updates.put(
                 "UserTokens/" + uid + "/" + tokenId + "/status",
                 status
@@ -187,6 +207,7 @@ public final class QueueHelper {
                 currentTime
         );
 
+        // Notification record
         Map<String, Object> notification = new HashMap<>();
 
         notification.put("notificationId", notificationRef.getKey());
@@ -201,11 +222,12 @@ public final class QueueHelper {
                 notification
         );
 
+        // One atomic multi-location update
         root.updateChildren(updates, listener);
     }
 
     // --------------------------------------------------
-    // UPDATE TOKEN STATUS IN BOTH DATABASE LOCATIONS
+    // UPDATE TOKEN STATUS IN BOTH LOCATIONS
     // --------------------------------------------------
 
     public static void updateTokenStatus(
@@ -244,7 +266,10 @@ public final class QueueHelper {
                         currentTime
                 );
             }
-        } else if (STATUS_SERVED.equalsIgnoreCase(status)) {
+
+        } else if (STATUS_SERVED.equalsIgnoreCase(status)
+                || "Completed".equalsIgnoreCase(status)) {
+
             updates.put("Tokens/" + tokenId + "/completedAt", currentTime);
 
             if (!isEmpty(uid)) {
@@ -253,12 +278,23 @@ public final class QueueHelper {
                         currentTime
                 );
             }
+
         } else if (STATUS_CANCELLED.equalsIgnoreCase(status)) {
             updates.put("Tokens/" + tokenId + "/cancelledAt", currentTime);
 
             if (!isEmpty(uid)) {
                 updates.put(
                         "UserTokens/" + uid + "/" + tokenId + "/cancelledAt",
+                        currentTime
+                );
+            }
+
+        } else if (STATUS_SKIPPED.equalsIgnoreCase(status)) {
+            updates.put("Tokens/" + tokenId + "/skippedAt", currentTime);
+
+            if (!isEmpty(uid)) {
+                updates.put(
+                        "UserTokens/" + uid + "/" + tokenId + "/skippedAt",
                         currentTime
                 );
             }
@@ -343,7 +379,8 @@ public final class QueueHelper {
                                 waiting++;
                             } else if (STATUS_SERVING.equalsIgnoreCase(status)) {
                                 serving++;
-                            } else if (STATUS_SERVED.equalsIgnoreCase(status)) {
+                            } else if (STATUS_SERVED.equalsIgnoreCase(status)
+                                    || "Completed".equalsIgnoreCase(status)) {
                                 completed++;
                             } else if (STATUS_CANCELLED.equalsIgnoreCase(status)) {
                                 cancelled++;
@@ -366,7 +403,6 @@ public final class QueueHelper {
                         updates.put("cancelledCount", cancelled);
                         updates.put("skippedCount", skipped);
 
-                        // Estimated waiting time: 5 minutes per person.
                         updates.put("estimatedWait", waiting * 5);
                         updates.put("estimatedWaitTime", waiting * 5);
 
@@ -389,7 +425,7 @@ public final class QueueHelper {
     }
 
     // --------------------------------------------------
-    // FIND WAITING TOKEN COUNT
+    // GET WAITING TOKEN COUNT
     // --------------------------------------------------
 
     public static void getWaitingCount(

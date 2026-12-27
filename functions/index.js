@@ -115,7 +115,7 @@ exports.joinQueue = functions.https.onCall(async function(data, context) {
 
       const nodes = queue.linkedTokens || {};
       const number = Number(queue.lastTokenNumber || 0) + 1;
-      const tokenNumber = String(number);
+      const tokenNumber = number;
       const node = {
         tokenId: tokenId,
         queueId: queueId,

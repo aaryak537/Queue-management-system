@@ -25,8 +25,9 @@ import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.functions.HttpsCallableResult;
 
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public class QueueDetailsActivity extends AppCompatActivity {
 
@@ -54,6 +55,7 @@ public class QueueDetailsActivity extends AppCompatActivity {
     private ValueEventListener queueListener;
     private ValueEventListener userTokensListener;
 
+    private String uid;
     private DataSnapshot latestQueueSnapshot;
 
     private String queueId;
@@ -74,7 +76,9 @@ public class QueueDetailsActivity extends AppCompatActivity {
     private int queueWaitingCount = 0;
     private int peopleAhead = 0;
 
-    private long estimatedWaitMinutes = 0;
+    private DataSnapshot latestQueue;
+    private int waitingCount;
+    private int peopleAhead;
 
     private static final long WAIT_TIME_PER_PERSON = 5L;
     private static final int MAX_LINKED_NODES = 5000;
@@ -82,7 +86,6 @@ public class QueueDetailsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_queue_details);
 
         initializeViews();
@@ -93,12 +96,13 @@ public class QueueDetailsActivity extends AppCompatActivity {
         FirebaseUser user = auth.getCurrentUser();
 
         if (user == null) {
-            showMessage("Please login first.");
+            showMessage("Please log in first.");
             finish();
             return;
         }
 
-        rootRef = FirebaseDatabase.getInstance().getReference();
+        uid = user.getUid();
+        functions = FirebaseFunctions.getInstance();
 
         queueId = getIntent().getStringExtra("queueId");
         queueName = getIntent().getStringExtra("queueName");
@@ -106,8 +110,8 @@ public class QueueDetailsActivity extends AppCompatActivity {
         category = getIntent().getStringExtra("category");
         location = getIntent().getStringExtra("location");
 
-        if (queueId == null || queueId.trim().isEmpty()) {
-            showMessage("Queue information missing.");
+        if (isEmpty(queueId)) {
+            showMessage("Queue information is missing.");
             finish();
             return;
         }
@@ -122,9 +126,9 @@ public class QueueDetailsActivity extends AppCompatActivity {
 
         queueRef = rootRef.child("Queues").child(queueId);
 
-        userTokensRef = rootRef
-                .child("UserTokens")
-                .child(user.getUid());
+        DatabaseReference root = FirebaseDatabase.getInstance().getReference();
+        queueRef = root.child("Queues").child(queueId);
+        userTokensRef = root.child("UserTokens").child(uid);
 
         tvQueueName.setText(queueName);
         tvService.setText(serviceName);
@@ -140,23 +144,17 @@ public class QueueDetailsActivity extends AppCompatActivity {
     // --------------------------------------------------
 
     private void initializeViews() {
+        btnBack = findViewById(R.id.btnBack);
 
         tvBack = findViewById(R.id.btnBack);
         tvAhead = findViewById(R.id.tvAhead);
         tvEta = findViewById(R.id.tvEta);
-
         tvQueueName = findViewById(R.id.tvQueueName);
         tvService = findViewById(R.id.tvService);
-
         tvQueueStatus = findViewById(R.id.tvQueueStatus);
-
-        tvCurrentlyServing =
-                findViewById(R.id.tvCurrentlyServing);
-
+        tvCurrentlyServing = findViewById(R.id.tvCurrentlyServing);
         tvInsight = findViewById(R.id.tvInsight);
-
         tvAheadLabel = findViewById(R.id.tvAheadLabel);
-
         btnJoin = findViewById(R.id.btnNotify);
         btnLeave = findViewById(R.id.btnLeave);
 
@@ -164,11 +162,11 @@ public class QueueDetailsActivity extends AppCompatActivity {
         tvEta.setText("--");
 
         btnLeave.setVisibility(View.GONE);
+        btnJoin.setEnabled(false);
     }
 
     private void setupClickListeners() {
-
-        tvBack.setOnClickListener(new View.OnClickListener() {
+        btnBack.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 finish();
@@ -178,8 +176,7 @@ public class QueueDetailsActivity extends AppCompatActivity {
         btnJoin.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-
-                if (currentTokenId != null) {
+                if (!isEmpty(currentTokenId)) {
                     openMyToken();
                 } else {
                     showJoinConfirmation();
@@ -257,11 +254,58 @@ public class QueueDetailsActivity extends AppCompatActivity {
                     tvQueueName.setText(name);
                 }
 
-                if (service != null) {
-                    serviceName = service;
-                    tvService.setText(service);
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
+                    showMessage("Unable to load queue: " + error.getMessage());
+                }
+            };
+            queueRef.addValueEventListener(queueListener);
+        }
+
+        if (userTokensRef != null && userTokensListener == null) {
+            userTokensListener = new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    existingTokenLoaded = true;
+                    findMyActiveToken(snapshot);
+                    if (latestQueue != null) {
+                        renderLinkedList(latestQueue);
+                    }
+                    updateJoinButton();
                 }
 
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
+                    existingTokenLoaded = true;
+                    updateJoinButton();
+                    showMessage("Unable to load your tokens: " + error.getMessage());
+                }
+            };
+            userTokensRef.addValueEventListener(userTokensListener);
+        }
+    }
+
+    private void renderQueue(DataSnapshot snapshot) {
+        if (!snapshot.exists()) {
+            queueOpen = false;
+            tvQueueStatus.setText("Queue unavailable");
+            tvCurrentlyServing.setText("Currently serving: None");
+            btnJoin.setEnabled(false);
+            btnJoin.setText("Queue unavailable");
+            return;
+        }
+
+        String savedName = readString(snapshot, "name", "queueName", "shopName",
+                "hospitalName", "organizationName");
+        String savedService = readString(snapshot, "serviceName", "service");
+        if (!isEmpty(savedName)) {
+            queueName = savedName;
+            tvQueueName.setText(savedName);
+        }
+        if (!isEmpty(savedService)) {
+            serviceName = savedService;
+            tvService.setText(savedService);
+        }
                 if (savedCategory != null) {
                     category = savedCategory;
                 }
@@ -290,47 +334,46 @@ public class QueueDetailsActivity extends AppCompatActivity {
                 updateJoinButton();
             }
 
-            @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
+        String savedCategory = readString(snapshot, "category", "type");
+        String savedLocation = readString(snapshot, "location", "address");
+        if (!isEmpty(savedCategory)) category = savedCategory;
+        if (!isEmpty(savedLocation)) location = savedLocation;
 
-                showMessage(
-                        "Unable to load queue: "
-                                + error.getMessage()
-                );
-            }
-        };
+        queueOpen = isQueueOpen(snapshot);
+        if (queueOpen) {
+            tvQueueStatus.setText("● Open for joining");
+            tvQueueStatus.setTextColor(0xFF18866D);
+        } else {
+            tvQueueStatus.setText("● Paused / Closed");
+            tvQueueStatus.setTextColor(0xFFBE4B4B);
+        }
 
-        queueRef.addValueEventListener(queueListener);
+        updateInsight(snapshot);
+        renderLinkedList(snapshot);
+        updateJoinButton();
     }
 
     private boolean isQueueOpen(DataSnapshot snapshot) {
-
-        Boolean active = snapshot
-                .child("isActive")
-                .getValue(Boolean.class);
-
         String status = readString(snapshot, "status");
-
-        if (status != null) {
-
-            if (status.equalsIgnoreCase("paused")
-                    || status.equalsIgnoreCase("closed")
-                    || status.equalsIgnoreCase("inactive")) {
-
+        if (!isEmpty(status)) {
+            if ("paused".equalsIgnoreCase(status)
+                    || "closed".equalsIgnoreCase(status)
+                    || "inactive".equalsIgnoreCase(status)) {
                 return false;
             }
-
-            if (status.equalsIgnoreCase("open")
-                    || status.equalsIgnoreCase("active")) {
-
+            if ("open".equalsIgnoreCase(status)
+                    || "active".equalsIgnoreCase(status)) {
                 return true;
             }
         }
-
+        Boolean active = snapshot.child("isActive").getValue(Boolean.class);
         return active != null && active;
     }
 
+    private void updateInsight(DataSnapshot snapshot) {
+        String description = readString(snapshot, "description", "details", "about");
+        String hours = readString(snapshot, "openingHours", "timings", "workingHours");
+        StringBuilder info = new StringBuilder();
     private void updateQueueInformation(
             DataSnapshot snapshot) {
 
@@ -362,28 +405,21 @@ public class QueueDetailsActivity extends AppCompatActivity {
                 information.append("\n");
             }
 
-            information.append("Location: ")
-                    .append(location);
+        if (!isEmpty(category)) info.append("Category: ").append(category);
+        if (!isEmpty(location)) {
+            if (info.length() > 0) info.append("\n");
+            info.append("Location: ").append(location);
         }
-
-        if (description != null) {
-
-            if (information.length() > 0) {
-                information.append("\n\n");
-            }
-
-            information.append(description);
+        if (!isEmpty(description)) {
+            if (info.length() > 0) info.append("\n\n");
+            info.append(description);
         }
-
-        if (hours != null) {
-
-            if (information.length() > 0) {
-                information.append("\n");
-            }
-
-            information.append("Hours: ")
-                    .append(hours);
+        if (!isEmpty(hours)) {
+            if (info.length() > 0) info.append("\n");
+            info.append("Hours: ").append(hours);
         }
+        if (info.length() == 0) {
+            info.append("Live queue information will appear here.");
 
         if (information.length() == 0) {
 
@@ -391,10 +427,81 @@ public class QueueDetailsActivity extends AppCompatActivity {
                     "Live queue information will appear here."
             );
         }
-
-        tvInsight.setText(information.toString());
+        tvInsight.setText(info.toString());
     }
 
+    /*
+     * The linked list is the source of truth for live queue order.
+     * headTokenId -> linkedTokens/{id}/nextTokenId -> next node.
+     */
+    private void renderLinkedList(DataSnapshot queueSnapshot) {
+        DataSnapshot nodes = queueSnapshot.child("linkedTokens");
+        String cursorId = readString(queueSnapshot, "headTokenId");
+        Set<String> visited = new HashSet<String>();
+
+        waitingCount = 0;
+        peopleAhead = 0;
+        String servingNumber = null;
+        boolean foundMyToken = false;
+        int safety = 0;
+
+        while (!isEmpty(cursorId) && safety < 10000 && !visited.contains(cursorId)) {
+            visited.add(cursorId);
+            DataSnapshot node = nodes.child(cursorId);
+
+            if (!node.exists()) break;
+
+            String status = readString(node, "status");
+            String number = readString(node, "tokenNumber");
+            String nodeUserId = readString(node, "userId");
+
+            if (isServing(status)) {
+                servingNumber = number;
+            }
+
+            if (isWaiting(status)) {
+                waitingCount++;
+            }
+
+            if (!isEmpty(currentTokenId) && currentTokenId.equals(cursorId)) {
+                foundMyToken = true;
+            } else if (!isEmpty(currentTokenId) && !foundMyToken
+                    && (isWaiting(status) || isServing(status))) {
+                peopleAhead++;
+            }
+
+            cursorId = readString(node, "nextTokenId");
+            safety++;
+        }
+
+        if (isEmpty(servingNumber)) {
+            tvCurrentlyServing.setText("Currently serving: None");
+        } else {
+            tvCurrentlyServing.setText("Currently serving: " + servingNumber);
+        }
+
+        if (isEmpty(currentTokenId)) {
+            tvAheadLabel.setText("People waiting");
+            tvAhead.setText(String.valueOf(waitingCount));
+            tvEta.setText((waitingCount * 5L) + " min");
+        } else if (isServing(currentTokenStatus)) {
+            tvAheadLabel.setText("Your position");
+            tvAhead.setText("Now serving");
+            tvEta.setText("It's your turn");
+        } else if (isFinalStatus(currentTokenStatus)) {
+            tvAheadLabel.setText("Token status");
+            tvAhead.setText(currentTokenStatus);
+            tvEta.setText("—");
+        } else {
+            tvAheadLabel.setText("People ahead");
+            tvAhead.setText(String.valueOf(peopleAhead));
+            tvEta.setText((peopleAhead * 5L) + " min");
+        }
+    }
+
+    private void findMyActiveToken(DataSnapshot snapshot) {
+        DataSnapshot selected = null;
+        long newest = Long.MIN_VALUE;
     // --------------------------------------------------
     // LINKED LIST QUEUE CALCULATION
     // --------------------------------------------------
@@ -538,14 +645,15 @@ public class QueueDetailsActivity extends AppCompatActivity {
     // EXISTING TOKEN
     // --------------------------------------------------
 
-    private void findExistingToken() {
+        for (DataSnapshot child : snapshot.getChildren()) {
+            String savedQueueId = readString(child, "queueId");
+            String status = readString(child, "status");
 
-        userTokensListener = new ValueEventListener() {
-
-            @Override
-            public void onDataChange(
-                    @NonNull DataSnapshot snapshot) {
-
+            if (queueId.equals(savedQueueId) && isActiveStatus(status)) {
+                long createdAt = readLong(child, "createdAt");
+                if (selected == null || createdAt > newest) {
+                    selected = child;
+                    newest = createdAt;
                 existingTokenLoaded = true;
 
                 DataSnapshot latestToken = null;
@@ -621,25 +729,27 @@ public class QueueDetailsActivity extends AppCompatActivity {
                     );
                 }
             }
+        }
 
-            @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
+        if (selected == null) {
+            currentTokenId = null;
+            currentTokenNumber = null;
+            currentTokenStatus = null;
 
-                existingTokenLoaded = true;
+            btnLeave.setVisibility(View.GONE);
+            return;
+        }
 
-                updateJoinButton();
+        currentTokenId = selected.getKey();
+        currentTokenNumber = readString(selected, "tokenNumber");
+        currentTokenStatus = readString(selected, "status");
 
-                showMessage(
-                        "Unable to check your token: "
-                                + error.getMessage()
-                );
-            }
-        };
-
-        userTokensRef.addValueEventListener(
-                userTokensListener
-        );
+        btnLeave.setVisibility(isCancellable(currentTokenStatus) ? View.VISIBLE : View.GONE);
+        if (isServing(currentTokenStatus)) {
+            tvQueueStatus.setText("Your token is being served");
+        } else if (isFinalStatus(currentTokenStatus)) {
+            tvQueueStatus.setText("Your token status: " + currentTokenStatus);
+        }
     }
 
     // --------------------------------------------------
@@ -647,25 +757,19 @@ public class QueueDetailsActivity extends AppCompatActivity {
     // --------------------------------------------------
 
     private void showJoinConfirmation() {
-
         if (!existingTokenLoaded) {
-
-            showMessage(
-                    "Checking your current token. Please wait."
-            );
-
+            showMessage("Checking your current token. Please wait.");
             return;
         }
-
         if (!queueOpen) {
-
-            showMessage(
-                    "This queue is currently paused or closed."
-            );
-
+            showMessage("This queue is currently paused or closed.");
             return;
         }
 
+        String message = "Join " + queueName + "?\n\n"
+                + "Service: " + serviceName + "\n"
+                + "People waiting: " + waitingCount + "\n"
+                + "Estimated wait: " + (waitingCount * 5L) + " minutes.";
         String message =
                 "Join " + queueName + "?\n\n"
                         + "Service: " + serviceName + "\n"
@@ -677,6 +781,13 @@ public class QueueDetailsActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("Confirm Joining")
                 .setMessage(message)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Join Queue", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        joinQueue();
+                    }
+                })
                 .setNegativeButton(
                         "Cancel",
                         null
@@ -702,6 +813,8 @@ public class QueueDetailsActivity extends AppCompatActivity {
     // --------------------------------------------------
 
     private void joinQueue() {
+        if (joining || !isEmpty(currentTokenId)) return;
+        if (auth.getCurrentUser() == null) {
 
         if (joining || currentTokenId != null) {
             return;
@@ -716,20 +829,68 @@ public class QueueDetailsActivity extends AppCompatActivity {
 
             return;
         }
-
         if (!queueOpen) {
-
-            showMessage(
-                    "This queue is currently paused."
-            );
-
+            showMessage("This queue is currently paused.");
             return;
         }
 
         joining = true;
-
         btnJoin.setEnabled(false);
         btnJoin.setText("Generating token...");
+
+        java.util.HashMap<String, Object> data = new java.util.HashMap<String, Object>();
+        data.put("queueId", queueId);
+        data.put("queueName", queueName);
+        data.put("serviceName", serviceName);
+
+        functions.getHttpsCallable("joinQueue")
+                .call(data)
+                .addOnCompleteListener(this, new OnCompleteListener<HttpsCallableResult>() {
+                    @Override
+                    public void onComplete(@NonNull Task<HttpsCallableResult> task) {
+                        joining = false;
+                        if (!task.isSuccessful()) {
+                            btnJoin.setEnabled(queueOpen);
+                            btnJoin.setText("Join Queue");
+                            Exception error = task.getException();
+                            showMessage(error == null ? "Unable to join queue." : error.getLocalizedMessage());
+                            return;
+                        }
+
+                        Object result = task.getResult().getData();
+                        if (!(result instanceof Map)) {
+                            btnJoin.setEnabled(queueOpen);
+                            btnJoin.setText("Join Queue");
+                            showMessage("The server returned an invalid token response.");
+                            return;
+                        }
+
+                        Map<?, ?> response = (Map<?, ?>) result;
+                        String tokenId = asString(response.get("tokenId"));
+                        String number = asString(response.get("tokenNumber"));
+
+                        if (isEmpty(tokenId)) {
+                            btnJoin.setEnabled(queueOpen);
+                            btnJoin.setText("Join Queue");
+                            showMessage("Token was created but its ID was not returned.");
+                            return;
+                        }
+
+                        currentTokenId = tokenId;
+                        currentTokenNumber = number;
+                        currentTokenStatus = "Waiting";
+
+                        showJoinedState();
+                        openMyToken();
+                    }
+                });
+    }
+
+    private void confirmLeaveQueue() {
+        if (isEmpty(currentTokenId) || !isCancellable(currentTokenStatus)) {
+            showMessage("This token can no longer be cancelled.");
+            return;
+        }
 
         Map<String, Object> payload =
                 new HashMap<String, Object>();
@@ -877,27 +1038,14 @@ public class QueueDetailsActivity extends AppCompatActivity {
 
         new AlertDialog.Builder(this)
                 .setTitle("Leave Queue?")
-                .setMessage(
-                        "Your token will be cancelled and "
-                                + "you will lose your place."
-                )
-                .setNegativeButton(
-                        "Keep My Place",
-                        null
-                )
-                .setPositiveButton(
-                        "Leave Queue",
-                        new DialogInterface.OnClickListener() {
-
-                            @Override
-                            public void onClick(
-                                    DialogInterface dialog,
-                                    int which) {
-
-                                leaveQueue();
-                            }
-                        }
-                )
+                .setMessage("Do you want to cancel token " + currentTokenNumber + "?")
+                .setNegativeButton("Keep Token", null)
+                .setPositiveButton("Leave Queue", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        cancelQueueToken();
+                    }
+                })
                 .show();
     }
 
@@ -983,27 +1131,10 @@ public class QueueDetailsActivity extends AppCompatActivity {
                 || isServing(status);
     }
 
-    private boolean isWaitingStatus(String status) {
-
-        return status != null
-                && (status.equalsIgnoreCase("Waiting")
-                || status.equalsIgnoreCase("Pending")
-                || status.equalsIgnoreCase("Next"));
-    }
-
-    private boolean isServing(String status) {
-
-        return status != null
-                && status.equalsIgnoreCase("Serving");
-    }
-
-    private boolean isFinalStatus(String status) {
-
-        return status != null
-                && (status.equalsIgnoreCase("Completed")
-                || status.equalsIgnoreCase("Served")
-                || status.equalsIgnoreCase("Cancelled")
-                || status.equalsIgnoreCase("Skipped"));
+    private void showJoinedState() {
+        btnJoin.setEnabled(true);
+        btnJoin.setText("View My Token");
+        btnLeave.setVisibility(isCancellable(currentTokenStatus) ? View.VISIBLE : View.GONE);
     }
 
     // --------------------------------------------------
@@ -1011,13 +1142,12 @@ public class QueueDetailsActivity extends AppCompatActivity {
     // --------------------------------------------------
 
     private void updateJoinButton() {
-
-        if (currentTokenId != null) {
-
+        if (!isEmpty(currentTokenId)) {
             showJoinedState();
-
             return;
         }
+        if (!existingTokenLoaded) {
+            btnJoin.setEnabled(false);
 
         if (joining) {
 
@@ -1031,26 +1161,43 @@ public class QueueDetailsActivity extends AppCompatActivity {
 
             btnJoin.setEnabled(false);
             btnJoin.setText("Checking token...");
-
             return;
         }
-
-        btnJoin.setEnabled(queueOpen);
-
-        btnJoin.setText(
-                queueOpen
-                        ? "Join Queue"
-                        : "Queue Paused"
-        );
+        btnJoin.setEnabled(queueOpen && !joining);
+        btnJoin.setText(queueOpen ? "Join Queue" : "Queue Paused");
     }
 
-    private void resetJoinButton() {
-
-        joining = false;
-
-        updateJoinButton();
+    private void openMyToken() {
+        if (isEmpty(currentTokenId)) return;
+        Intent intent = new Intent(QueueDetailsActivity.this, TokenActivity.class);
+        intent.putExtra("tokenId", currentTokenId);
+        intent.putExtra("queueId", queueId);
+        startActivity(intent);
     }
 
+    private boolean isActiveStatus(String status) {
+        return isWaiting(status) || isServing(status);
+    }
+
+    private boolean isCancellable(String status) {
+        return isWaiting(status);
+    }
+
+    private boolean isWaiting(String status) {
+        return status != null && ("Waiting".equalsIgnoreCase(status)
+                || "Pending".equalsIgnoreCase(status) || "Next".equalsIgnoreCase(status));
+    }
+
+    private boolean isServing(String status) {
+        return status != null && "Serving".equalsIgnoreCase(status);
+    }
+
+    private boolean isFinalStatus(String status) {
+        return status != null && ("Served".equalsIgnoreCase(status)
+                || "Completed".equalsIgnoreCase(status)
+                || "Cancelled".equalsIgnoreCase(status)
+                || "Skipped".equalsIgnoreCase(status));
+    }
     // --------------------------------------------------
     // DATA HELPERS
     // --------------------------------------------------
@@ -1059,41 +1206,34 @@ public class QueueDetailsActivity extends AppCompatActivity {
             DataSnapshot snapshot,
             String... keys) {
 
+    private String readString(DataSnapshot snapshot, String... keys) {
         for (String key : keys) {
-
             Object value = snapshot.child(key).getValue();
-
             if (value != null) {
-
-                String result =
-                        String.valueOf(value).trim();
-
-                if (!result.isEmpty()) {
-                    return result;
-                }
+                String text = String.valueOf(value).trim();
+                if (!text.isEmpty() && !"null".equalsIgnoreCase(text)) return text;
             }
         }
-
         return null;
     }
 
-    private long readLong(
-            DataSnapshot snapshot,
-            String... keys) {
-
-        for (String key : keys) {
-
-            Object value = snapshot.child(key).getValue();
-
-            if (value instanceof Number) {
-
-                return ((Number) value).longValue();
-            }
+    private long readLong(DataSnapshot snapshot, String key) {
+        Object value = snapshot.child(key).getValue();
+        if (value instanceof Number) return ((Number) value).longValue();
+        try {
+            return value == null ? 0L : Long.parseLong(String.valueOf(value));
+        } catch (NumberFormatException exception) {
+            return 0L;
         }
-
-        return 0L;
     }
 
+    private String asString(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private boolean isEmpty(String value) {
+        return value == null || value.trim().isEmpty();
+    }
     private String getMapString(
             Map<?, ?> map,
             String key) {
@@ -1154,11 +1294,8 @@ public class QueueDetailsActivity extends AppCompatActivity {
 
     private void showMessage(String message) {
 
-        Toast.makeText(
-                this,
-                message,
-                Toast.LENGTH_LONG
-        ).show();
+    private void showMessage(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     // --------------------------------------------------
@@ -1166,10 +1303,13 @@ public class QueueDetailsActivity extends AppCompatActivity {
     // --------------------------------------------------
 
     @Override
-    protected void onDestroy() {
+    protected void onStart() {
+        super.onStart();
+        attachListeners();
+    }
 
-        super.onDestroy();
-
+    @Override
+    protected void onStop() {
         if (queueRef != null && queueListener != null) {
 
             queueRef.removeEventListener(queueListener);
@@ -1182,5 +1322,6 @@ public class QueueDetailsActivity extends AppCompatActivity {
                     userTokensListener
             );
         }
+        super.onStop();
     }
 }

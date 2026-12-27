@@ -365,6 +365,14 @@ public class TokenActivity extends AppCompatActivity {
         return value == null ? null : String.valueOf(value);
     }
 
+    private String readString(DataSnapshot snapshot, String firstKey, String secondKey) {
+        String value = readString(snapshot, firstKey);
+        if (isEmpty(value)) {
+            value = readString(snapshot, secondKey);
+        }
+        return value;
+    }
+
     private boolean isEmpty(String value) {
         return value == null || value.trim().isEmpty();
     }

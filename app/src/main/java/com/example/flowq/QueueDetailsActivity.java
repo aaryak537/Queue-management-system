@@ -31,7 +31,7 @@ import java.util.Set;
 public class QueueDetailsActivity extends AppCompatActivity {
 
     private View btnBack;
-    private TextView tvToken;
+
     private TextView tvAhead;
     private TextView tvEta;
     private TextView tvQueueName;
@@ -117,7 +117,7 @@ public class QueueDetailsActivity extends AppCompatActivity {
 
     private void initializeViews() {
         btnBack = findViewById(R.id.btnBack);
-        tvToken = findViewById(R.id.tvToken);
+
         tvAhead = findViewById(R.id.tvAhead);
         tvEta = findViewById(R.id.tvEta);
         tvQueueName = findViewById(R.id.tvQueueName);
@@ -129,7 +129,6 @@ public class QueueDetailsActivity extends AppCompatActivity {
         btnJoin = findViewById(R.id.btnNotify);
         btnLeave = findViewById(R.id.btnLeave);
 
-        tvToken.setText("—");
         tvAhead.setText("—");
         tvEta.setText("—");
         btnLeave.setVisibility(View.GONE);
@@ -375,7 +374,7 @@ public class QueueDetailsActivity extends AppCompatActivity {
             currentTokenId = null;
             currentTokenNumber = null;
             currentTokenStatus = null;
-            tvToken.setText("—");
+
             btnLeave.setVisibility(View.GONE);
             return;
         }
@@ -384,7 +383,6 @@ public class QueueDetailsActivity extends AppCompatActivity {
         currentTokenNumber = readString(selected, "tokenNumber");
         currentTokenStatus = readString(selected, "status");
 
-        tvToken.setText(isEmpty(currentTokenNumber) ? "—" : currentTokenNumber);
         btnLeave.setVisibility(isCancellable(currentTokenStatus) ? View.VISIBLE : View.GONE);
         if (isServing(currentTokenStatus)) {
             tvQueueStatus.setText("Your token is being served");
@@ -477,7 +475,7 @@ public class QueueDetailsActivity extends AppCompatActivity {
                         currentTokenId = tokenId;
                         currentTokenNumber = number;
                         currentTokenStatus = "Waiting";
-                        tvToken.setText(isEmpty(number) ? "—" : number);
+
                         showJoinedState();
                         openMyToken();
                     }

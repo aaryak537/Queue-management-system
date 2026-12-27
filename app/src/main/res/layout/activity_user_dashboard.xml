@@ -120,6 +120,19 @@
                 android:textColor="#514A91"
                 android:textSize="14sp"/>
 
+            <Button
+                android:id="@+id/btnJoinQueue"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_primary_button"
+                android:text="＋  Join a Queue"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:elevation="3dp"/>
+
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardCurrentPosition"
                 android:layout_width="match_parent"

@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -37,12 +38,16 @@ public class CustomerManagementActivity extends AppCompatActivity {
     private LinearLayout customerListContainer;
 
     private DatabaseReference usersRef;
+    private DatabaseReference adminRef;
+
     private ValueEventListener usersListener;
 
     private final ArrayList<CustomerItem> allCustomers =
             new ArrayList<>();
 
     private boolean dataLoaded = false;
+    private boolean adminVerified = false;
+    private boolean verificationInProgress = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,16 +59,20 @@ public class CustomerManagementActivity extends AppCompatActivity {
             return;
         }
 
-        initializeViews();
+        String uid = FirebaseAuth.getInstance()
+                .getCurrentUser()
+                .getUid();
+
+        adminRef = FirebaseDatabase.getInstance()
+                .getReference("Admin")
+                .child(uid);
 
         usersRef = FirebaseDatabase.getInstance()
                 .getReference("Users");
 
+        initializeViews();
         setupSearch();
-
         showLoading();
-
-        attachCustomerListener();
     }
 
     private void initializeViews() {
@@ -92,12 +101,86 @@ public class CustomerManagementActivity extends AppCompatActivity {
         tvCustomerTotal.setText("—");
 
         tvCustomerCountDescription.setText(
-                "Loading customer records..."
+                "Verifying admin access..."
         );
 
         tvVisibleCustomerCount.setText("Loading");
 
         tvCustomerEmpty.setVisibility(View.GONE);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+
+        verifyAdminAccess();
+    }
+
+    private void verifyAdminAccess() {
+
+        if (verificationInProgress || adminVerified) {
+            return;
+        }
+
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+            finish();
+            return;
+        }
+
+        verificationInProgress = true;
+
+        adminRef.child("active")
+                .addListenerForSingleValueEvent(
+                        new ValueEventListener() {
+
+                            @Override
+                            public void onDataChange(
+                                    @NonNull DataSnapshot snapshot) {
+
+                                verificationInProgress = false;
+
+                                Boolean active =
+                                        snapshot.getValue(Boolean.class);
+
+                                if (active != null && active) {
+
+                                    adminVerified = true;
+
+                                    tvCustomerCountDescription.setText(
+                                            "Loading customer records..."
+                                    );
+
+                                    attachCustomerListener();
+
+                                } else {
+
+                                    Toast.makeText(
+                                            CustomerManagementActivity.this,
+                                            "Active admin access required.",
+                                            Toast.LENGTH_LONG
+                                    ).show();
+
+                                    finish();
+                                }
+                            }
+
+                            @Override
+                            public void onCancelled(
+                                    @NonNull DatabaseError error) {
+
+                                verificationInProgress = false;
+
+                                Toast.makeText(
+                                        CustomerManagementActivity.this,
+                                        "Admin verification failed: "
+                                                + error.getMessage(),
+                                        Toast.LENGTH_LONG
+                                ).show();
+
+                                finish();
+                            }
+                        }
+                );
     }
 
     // --------------------------------------------------
@@ -106,6 +189,10 @@ public class CustomerManagementActivity extends AppCompatActivity {
 
     private void attachCustomerListener() {
 
+        if (!adminVerified || usersRef == null) {
+            return;
+        }
+
         detachCustomerListener();
 
         usersListener = new ValueEventListener() {
@@ -113,6 +200,10 @@ public class CustomerManagementActivity extends AppCompatActivity {
             @Override
             public void onDataChange(
                     @NonNull DataSnapshot snapshot) {
+
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
 
                 allCustomers.clear();
 
@@ -163,8 +254,10 @@ public class CustomerManagementActivity extends AppCompatActivity {
 
                     item.uid = uid;
                     item.name = name;
-                    item.email = email == null ? "Not available" : email;
-                    item.phone = phone == null ? "Not available" : phone;
+                    item.email = email == null
+                            ? "Not available" : email;
+                    item.phone = phone == null
+                            ? "Not available" : phone;
                     item.image = image;
 
                     allCustomers.add(item);
@@ -278,7 +371,8 @@ public class CustomerManagementActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void afterTextChanged(Editable editable) {
+                    public void afterTextChanged(
+                            Editable editable) {
                     }
                 }
         );
@@ -372,7 +466,7 @@ public class CustomerManagementActivity extends AppCompatActivity {
         LinearLayout topRow = new LinearLayout(this);
 
         topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView initial = new TextView(this);
 
@@ -387,9 +481,7 @@ public class CustomerManagementActivity extends AppCompatActivity {
 
         initial.setTextSize(17);
 
-        initial.setGravity(
-                android.view.Gravity.CENTER
-        );
+        initial.setGravity(Gravity.CENTER);
 
         initial.setTypeface(
                 null,
@@ -435,7 +527,10 @@ public class CustomerManagementActivity extends AppCompatActivity {
                 getResources().getColor(R.color.flowq_navy)
         );
         name.setTextSize(15);
-        name.setTypeface(null, android.graphics.Typeface.BOLD);
+        name.setTypeface(
+                null,
+                android.graphics.Typeface.BOLD
+        );
 
         TextView email = new TextView(this);
 
@@ -530,23 +625,17 @@ public class CustomerManagementActivity extends AppCompatActivity {
     private void detachCustomerListener() {
 
         if (usersRef != null && usersListener != null) {
+
             usersRef.removeEventListener(usersListener);
+
             usersListener = null;
-        }
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-
-        if (FirebaseAuth.getInstance().getCurrentUser() != null) {
-            attachCustomerListener();
         }
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+
         detachCustomerListener();
     }
 

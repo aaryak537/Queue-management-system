@@ -44,7 +44,15 @@
 
         </LinearLayout>
 
-        <!-- Queue Information -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:text="Review the service and live queue information before joining."
+            android:textColor="#77718F"
+            android:textSize="13sp" />
+
+        <!-- Queue information -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -61,7 +69,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="QUEUE INFORMATION"
+                    android:text="SERVICE INFORMATION"
                     android:textColor="#8B83A8"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -96,7 +104,7 @@
                     android:paddingEnd="14dp"
                     android:paddingTop="7dp"
                     android:paddingBottom="7dp"
-                    android:text="Open"
+                    android:text="Checking status..."
                     android:textColor="#119B76"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -105,60 +113,13 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Your Token -->
-        <androidx.cardview.widget.CardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            app:cardBackgroundColor="#6138D8"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="4dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="22dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="YOUR TOKEN"
-                    android:textColor="#E6DDFF"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.12" />
-
-                <TextView
-                    android:id="@+id/tvToken"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="A12"
-                    android:textColor="#FFFFFF"
-                    android:textSize="42sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:text="Your place in the queue"
-                    android:textColor="#E6DDFF"
-                    android:textSize="13sp" />
-
-            </LinearLayout>
-
-        </androidx.cardview.widget.CardView>
-
-        <!-- Live Queue Status -->
+        <!-- Live Queue -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="12dp"
-            android:text="Live Queue Status"
+            android:text="Live Queue Information"
             android:textColor="#17136F"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -188,9 +149,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
-                    android:text="A10"
+                    android:text="Loading..."
                     android:textColor="#17136F"
-                    android:textSize="22sp"
+                    android:textSize="21sp"
                     android:textStyle="bold" />
 
                 <View
@@ -216,7 +177,7 @@
                             android:id="@+id/tvAheadLabel"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="People Ahead"
+                            android:text="People Waiting"
                             android:textColor="#8B83A8"
                             android:textSize="12sp" />
 
@@ -225,7 +186,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="5"
+                            android:text="--"
                             android:textColor="#6138D8"
                             android:textSize="27sp"
                             android:textStyle="bold" />
@@ -250,7 +211,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="25 min"
+                            android:text="--"
                             android:textColor="#119B76"
                             android:textSize="27sp"
                             android:textStyle="bold" />
@@ -263,11 +224,20 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Queue Insight -->
+        <!-- More information -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="12dp"
+            android:text="About This Queue"
+            android:textColor="#17136F"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             app:cardBackgroundColor="#EDE9FF"
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp">
@@ -276,16 +246,15 @@
                 android:id="@+id/tvInsight"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:drawablePadding="10dp"
-                android:padding="17dp"
-                android:text="Your queue position will update automatically."
+                android:padding="18dp"
+                android:text="Loading queue description, location and opening hours..."
                 android:textColor="#49339A"
                 android:textSize="13sp"
-                android:lineSpacingExtra="3dp" />
+                android:lineSpacingExtra="4dp" />
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Actions -->
+        <!-- Join action -->
         <Button
             android:id="@+id/btnNotify"
             android:layout_width="match_parent"
@@ -309,7 +278,8 @@
             android:textAllCaps="false"
             android:textColor="#6138D8"
             android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:visibility="gone" />
 
     </LinearLayout>
 

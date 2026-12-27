@@ -3,6 +3,7 @@ package com.example.flowq;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -20,6 +21,9 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class UserDashboardActivity extends AppCompatActivity {
 
     private TextView tvProfileInitial;
@@ -32,6 +36,8 @@ public class UserDashboardActivity extends AppCompatActivity {
     private TextView tvMyTokensSubtitle;
 
     private ImageButton btnNotifications;
+    private Button btnJoinQueue;
+
     private NestedScrollView dashboardScroll;
 
     private CardView cardCurrentPosition;
@@ -42,6 +48,7 @@ public class UserDashboardActivity extends AppCompatActivity {
     private BottomNavigationView bottomNavigation;
 
     private FirebaseAuth auth;
+
     private DatabaseReference userRef;
     private DatabaseReference userTokensRef;
     private DatabaseReference notificationsRef;
@@ -53,8 +60,8 @@ public class UserDashboardActivity extends AppCompatActivity {
     private String latestTokenId;
     private String latestQueueId;
 
-    private int activeTokenCount = 0;
-    private int activeQueueCount = 0;
+    private int activeTokenCount;
+    private int activeQueueCount;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,7 +92,9 @@ public class UserDashboardActivity extends AppCompatActivity {
                 FirebaseDatabase.getInstance().getReference();
 
         userRef = root.child("Users").child(uid);
+
         userTokensRef = root.child("UserTokens").child(uid);
+
         notificationsRef = root.child("Notifications").child(uid);
     }
 
@@ -104,6 +113,8 @@ public class UserDashboardActivity extends AppCompatActivity {
         tvMyTokensSubtitle = findViewById(R.id.tvMyTokensSubtitle);
 
         btnNotifications = findViewById(R.id.btnNotifications);
+        btnJoinQueue = findViewById(R.id.btnJoinQueue);
+
         dashboardScroll = findViewById(R.id.dashboardScroll);
 
         cardCurrentPosition = findViewById(R.id.cardCurrentPosition);
@@ -118,94 +129,106 @@ public class UserDashboardActivity extends AppCompatActivity {
 
     private void setupHeaderNavigation() {
 
-        tvProfileInitial.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openProfile();
-                    }
-                }
-        );
+        tvProfileInitial.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openProfile();
+            }
+        });
 
-        btnNotifications.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openNotifications();
-                    }
-                }
-        );
+        btnNotifications.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openNotifications();
+            }
+        });
     }
 
     private void setupDashboardCards() {
 
-        cardMyTokens.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openLatestActiveToken();
-                    }
-                }
-        );
+        // Main quick action: Find and join a queue.
+        btnJoinQueue.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openFindQueues();
+            }
+        });
 
-        cardMyQueues.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openMyQueues();
-                    }
-                }
-        );
+        // My Tokens.
+        cardMyTokens.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openLatestActiveToken();
+            }
+        });
 
-        cardNearbyShops.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openExplore();
-                    }
-                }
-        );
+        // My Queues.
+        cardMyQueues.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openMyQueues();
+            }
+        });
 
-        cardCurrentPosition.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        openLatestActiveToken();
-                    }
+        // Explore shops.
+        cardNearbyShops.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openExplore();
+            }
+        });
+
+        // Current position.
+        cardCurrentPosition.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+
+                if (latestTokenId != null) {
+                    openLatestActiveToken();
+                } else {
+                    openFindQueues();
                 }
-        );
+            }
+        });
     }
 
     private void setupBottomNavigation() {
 
-            bottomNavigation.setSelectedItemId(R.id.navHome);
+        bottomNavigation.setSelectedItemId(R.id.navHome);
 
-            bottomNavigation.setOnItemSelectedListener(
-                    new BottomNavigationView.OnItemSelectedListener() {
-                        @Override
-                        public boolean onNavigationItemSelected(
-                                @NonNull android.view.MenuItem item) {
+        bottomNavigation.setOnItemSelectedListener(
+                new BottomNavigationView.OnItemSelectedListener() {
 
-                            int itemId = item.getItemId();
+                    @Override
+                    public boolean onNavigationItemSelected(
+                            @NonNull android.view.MenuItem item) {
 
-                            if (itemId == R.id.navHome) {
-                                dashboardScroll.smoothScrollTo(0, 0);
-                                return true;
-                            } else if (itemId == R.id.navQueues) {
-                                openMyQueues();
-                                return true;
-                            } else if (itemId == R.id.navExplore) {
-                                openExplore();
-                                return true;
-                            } else if (itemId == R.id.navHistory) {
-                                openHistory();
-                                return true;
-                            }
+                        int itemId = item.getItemId();
 
-                            return false;
+                        if (itemId == R.id.navHome) {
+                            dashboardScroll.smoothScrollTo(0, 0);
+                            return true;
                         }
+
+                        if (itemId == R.id.navQueues) {
+                            openMyQueues();
+                            return true;
+                        }
+
+                        if (itemId == R.id.navExplore) {
+                            openExplore();
+                            return true;
+                        }
+
+                        if (itemId == R.id.navHistory) {
+                            openHistory();
+                            return true;
+                        }
+
+                        return false;
                     }
-            );
+                }
+        );
     }
 
     private void startLiveListeners() {
@@ -218,6 +241,7 @@ public class UserDashboardActivity extends AppCompatActivity {
     private void listenToProfile() {
 
         profileListener = new ValueEventListener() {
+
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
 
@@ -229,8 +253,10 @@ public class UserDashboardActivity extends AppCompatActivity {
                 );
 
                 if (name == null || name.trim().isEmpty()) {
+
                     if (auth.getCurrentUser() != null
                             && auth.getCurrentUser().getDisplayName() != null) {
+
                         name = auth.getCurrentUser().getDisplayName();
                     }
                 }
@@ -240,6 +266,7 @@ public class UserDashboardActivity extends AppCompatActivity {
                 }
 
                 tvWelcome.setText("Hello, " + name + "!");
+
                 tvProfileInitial.setText(
                         name.substring(0, 1).toUpperCase()
                 );
@@ -257,6 +284,7 @@ public class UserDashboardActivity extends AppCompatActivity {
     private void listenToUserTokens() {
 
         tokensListener = new ValueEventListener() {
+
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
 
@@ -268,8 +296,7 @@ public class UserDashboardActivity extends AppCompatActivity {
 
                 long latestTimestamp = Long.MIN_VALUE;
 
-                java.util.HashSet<String> queueIds =
-                        new java.util.HashSet<>();
+                Set<String> queueIds = new HashSet<>();
 
                 DataSnapshot latestToken = null;
 
@@ -384,6 +411,7 @@ public class UserDashboardActivity extends AppCompatActivity {
     private void listenToNotifications() {
 
         notificationsListener = new ValueEventListener() {
+
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
 
@@ -468,7 +496,8 @@ public class UserDashboardActivity extends AppCompatActivity {
     private void openLatestActiveToken() {
 
         if (latestTokenId == null) {
-            showMessage("You don't have an active token.");
+            showMessage("You don't have an active token. Join a queue first.");
+            openFindQueues();
             return;
         }
 
@@ -481,6 +510,13 @@ public class UserDashboardActivity extends AppCompatActivity {
         intent.putExtra("queueId", latestQueueId);
 
         startActivity(intent);
+    }
+
+    private void openFindQueues() {
+        startActivity(new Intent(
+                UserDashboardActivity.this,
+                FindQueueActivity.class
+        ));
     }
 
     private void openProfile() {

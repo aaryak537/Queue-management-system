@@ -240,3 +240,110 @@ exports.cancelQueueToken = functions.https.onCall(async function(data, context) 
 
   return { success: true, tokenId: tokenId, status: "Cancelled" };
 });
+
+
+async function requireActiveAdmin(uid) {
+  const snap = await db.ref("Admin/" + uid + "/active").once("value");
+  if (snap.val() !== true) {
+    throw new functions.https.HttpsError("permission-denied", "An active admin account is required.");
+  }
+}
+
+async function changeHeadToken(queueId, action, adminUid) {
+  const queueRef = db.ref("Queues/" + queueId);
+  const txResult = { token: null, nextTokenId: null };
+
+  const tx = await queueRef.transaction(function(queue) {
+    if (!queue || !queue.linkedTokens) return;
+    const nodes = queue.linkedTokens;
+    const headId = queue.headTokenId || null;
+    if (!headId || !nodes[headId]) return;
+
+    const head = nodes[headId];
+    if (action === "serve") {
+      if (head.status !== "Waiting" && head.status !== "Pending" && head.status !== "Next") return;
+      head.status = "Serving";
+      head.servedAt = Date.now();
+      nodes[headId] = head;
+      txResult.token = Object.assign({}, head);
+      txResult.nextTokenId = head.nextTokenId || null;
+      queue.linkedTokens = nodes;
+      return queue;
+    }
+
+    if (head.status !== "Serving" && head.status !== "Waiting" &&
+        head.status !== "Pending" && head.status !== "Next") return;
+
+    const nextId = head.nextTokenId || null;
+    head.status = action === "complete" ? "Served" : "Skipped";
+    head.completedAt = Date.now();
+    head.processedBy = adminUid;
+    head.nextTokenId = null;
+    nodes[headId] = head;
+    queue.headTokenId = nextId;
+
+    if (!nextId) queue.tailTokenId = null;
+    queue.linkedTokens = nodes;
+    txResult.token = Object.assign({}, head);
+    txResult.nextTokenId = nextId;
+    return queue;
+  });
+
+  if (!tx.committed || !txResult.token) {
+    throw new functions.https.HttpsError("failed-precondition", "There is no eligible token at the front of this queue.");
+  }
+
+  const token = txResult.token;
+  const status = token.status;
+  const updates = {};
+  updates["Tokens/" + token.tokenId + "/status"] = status;
+  updates["Tokens/" + token.tokenId + "/processedAt"] = Date.now();
+  updates["UserTokens/" + token.userId + "/" + token.tokenId + "/status"] = status;
+  updates["UserTokens/" + token.userId + "/" + token.tokenId + "/processedAt"] = Date.now();
+  await db.ref().update(updates);
+
+  let title = "Queue update";
+  let message = "Your token " + token.tokenNumber + " status is " + status + ".";
+  if (action === "serve") {
+    title = "It's your turn";
+    message = "Token " + token.tokenNumber + " is now being served. Please proceed.";
+  } else if (action === "complete") {
+    title = "Service completed";
+    message = "Your service for token " + token.tokenNumber + " is complete.";
+  } else if (action === "skip") {
+    title = "Token skipped";
+    message = "Token " + token.tokenNumber + " was skipped by the service desk.";
+  }
+  await notify(token.userId, title, message, token.tokenId, queueId, status);
+
+  return {
+    tokenId: token.tokenId,
+    tokenNumber: token.tokenNumber,
+    status: status,
+    nextTokenId: txResult.nextTokenId
+  };
+}
+
+exports.adminServeNext = functions.https.onCall(async function(data, context) {
+  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Please sign in first.");
+  const queueId = clean(data && data.queueId);
+  if (!queueId) throw new functions.https.HttpsError("invalid-argument", "queueId is required.");
+  await requireActiveAdmin(context.auth.uid);
+  return changeHeadToken(queueId, "serve", context.auth.uid);
+});
+
+exports.adminCompleteCurrent = functions.https.onCall(async function(data, context) {
+  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Please sign in first.");
+  const queueId = clean(data && data.queueId);
+  if (!queueId) throw new functions.https.HttpsError("invalid-argument", "queueId is required.");
+  await requireActiveAdmin(context.auth.uid);
+  return changeHeadToken(queueId, "complete", context.auth.uid);
+});
+
+exports.adminSkipCurrent = functions.https.onCall(async function(data, context) {
+  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Please sign in first.");
+  const queueId = clean(data && data.queueId);
+  if (!queueId) throw new functions.https.HttpsError("invalid-argument", "queueId is required.");
+  await requireActiveAdmin(context.auth.uid);
+  return changeHeadToken(queueId, "skip", context.auth.uid);
+});

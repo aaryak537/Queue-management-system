@@ -18,38 +18,41 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 
 public class TokenActivity extends AppCompatActivity {
 
-    private TextView tvQueueStatus, tvServiceName, tvTokenNumber;
-    private TextView tvPeopleAhead, tvWaitTime, tvNotificationMessage;
-    private TextView tvProgressStart, tvProgressEnd;
+    private TextView tvQueueStatus;
+    private TextView tvServiceName;
+    private TextView tvTokenNumber;
+    private TextView tvPeopleAhead;
+    private TextView tvWaitTime;
+    private TextView tvNotificationMessage;
+    private TextView tvProgressStart;
+    private TextView tvProgressEnd;
 
     private ProgressBar progressQueue;
+
     private Button btnViewQueueDetails;
     private ImageButton btnBack;
 
     private FirebaseAuth auth;
+
     private DatabaseReference tokenReference;
-    private DatabaseReference allTokensReference;
-    private Query queueTokensQuery;
+    private DatabaseReference queueReference;
 
     private ValueEventListener tokenListener;
-    private ValueEventListener allTokensListener;
+    private ValueEventListener queueListener;
 
     private String tokenId;
     private String queueId;
     private String currentTokenNumber;
     private String currentStatus;
 
-    private long currentPeopleAhead = -1;
-    private long currentWaitTime = -1;
-
-    private boolean tokenListenerAttached = false;
-    private boolean allTokensListenerAttached = false;
     private boolean tokenOwnerVerified = false;
+
+    private static final int MAX_LINKED_NODES = 5000;
+    private static final long WAIT_TIME_PER_PERSON = 5L;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -77,27 +80,32 @@ public class TokenActivity extends AppCompatActivity {
             return;
         }
 
-        DatabaseReference root =
-                FirebaseDatabase.getInstance().getReference();
-
-        tokenReference = root.child("Tokens").child(tokenId);
-        allTokensReference = root.child("Tokens");
+        tokenReference = FirebaseDatabase.getInstance()
+                .getReference("Tokens")
+                .child(tokenId);
 
         setupClickListeners();
     }
 
     private void initializeViews() {
+
         tvQueueStatus = findViewById(R.id.tvQueueStatus);
         tvServiceName = findViewById(R.id.tvServiceName);
         tvTokenNumber = findViewById(R.id.tvTokenNumber);
         tvPeopleAhead = findViewById(R.id.tvPeopleAhead);
         tvWaitTime = findViewById(R.id.tvWaitTime);
-        tvNotificationMessage = findViewById(R.id.tvNotificationMessage);
+
+        tvNotificationMessage =
+                findViewById(R.id.tvNotificationMessage);
+
         tvProgressStart = findViewById(R.id.tvProgressStart);
         tvProgressEnd = findViewById(R.id.tvProgressEnd);
 
         progressQueue = findViewById(R.id.progressQueue);
-        btnViewQueueDetails = findViewById(R.id.btnViewQueueDetails);
+
+        btnViewQueueDetails =
+                findViewById(R.id.btnViewQueueDetails);
+
         btnBack = findViewById(R.id.btnBack);
 
         tvTokenNumber.setText("—");
@@ -107,6 +115,7 @@ public class TokenActivity extends AppCompatActivity {
     }
 
     private void setupClickListeners() {
+
         btnBack.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -114,38 +123,52 @@ public class TokenActivity extends AppCompatActivity {
             }
         });
 
-        btnViewQueueDetails.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (queueId == null || queueId.trim().isEmpty()) {
-                    showMessage("Queue details unavailable.");
-                    return;
+        btnViewQueueDetails.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+
+                        if (queueId == null || queueId.trim().isEmpty()) {
+                            showMessage("Queue details unavailable.");
+                            return;
+                        }
+
+                        Intent intent = new Intent(
+                                TokenActivity.this,
+                                QueueDetailsActivity.class
+                        );
+
+                        intent.putExtra("queueId", queueId);
+                        startActivity(intent);
+                    }
                 }
-
-                Intent intent = new Intent(
-                        TokenActivity.this,
-                        QueueDetailsActivity.class
-                );
-
-                intent.putExtra("queueId", queueId);
-                startActivity(intent);
-            }
-        });
+        );
     }
 
+    // --------------------------------------------------
+    // TOKEN LISTENER
+    // --------------------------------------------------
+
     private void attachTokenListener() {
-        if (tokenReference == null || tokenListenerAttached) {
+
+        if (tokenReference == null || tokenListener != null) {
             return;
         }
 
         tokenListener = new ValueEventListener() {
+
             @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
+            public void onDataChange(
+                    @NonNull DataSnapshot snapshot) {
+
                 if (!snapshot.exists()) {
+
                     tvQueueStatus.setText("Token not found");
+
                     tvNotificationMessage.setText(
-                            "This token may have been removed."
+                            "This token could not be found."
                     );
+
                     btnViewQueueDetails.setEnabled(false);
                     return;
                 }
@@ -159,70 +182,240 @@ public class TokenActivity extends AppCompatActivity {
 
                 String ownerUid = getStringValue(snapshot, "userId");
 
-                if (ownerUid == null || !ownerUid.equals(user.getUid())) {
+                if (ownerUid == null
+                        || !ownerUid.equals(user.getUid())) {
+
                     tokenOwnerVerified = false;
+
                     tvQueueStatus.setText("Access denied");
+
                     tvNotificationMessage.setText(
                             "This token does not belong to your account."
                     );
+
                     btnViewQueueDetails.setEnabled(false);
                     return;
                 }
 
                 tokenOwnerVerified = true;
-                displayTokenDetails(snapshot);
-                attachAllTokensListener();
+
+                String savedQueueId =
+                        getStringValue(snapshot, "queueId");
+
+                if (savedQueueId == null || savedQueueId.trim().isEmpty()) {
+                    showMessage("Queue information is missing.");
+                    return;
+                }
+
+                queueId = savedQueueId;
+
+                currentTokenNumber =
+                        getStringValue(snapshot, "tokenNumber");
+
+                currentStatus =
+                        getStringValue(snapshot, "status");
+
+                String serviceName =
+                        getStringValue(snapshot, "serviceName");
+
+                String organizationName =
+                        getStringValue(snapshot, "organizationName");
+
+                if (currentTokenNumber != null) {
+                    tvTokenNumber.setText(currentTokenNumber);
+                }
+
+                updateServiceName(organizationName, serviceName);
+                updateQueueStatus(currentStatus);
+                updateProgress(currentStatus);
+
+                btnViewQueueDetails.setEnabled(true);
+
+                attachQueueListener();
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
+            public void onCancelled(
+                    @NonNull DatabaseError error) {
+
                 tvQueueStatus.setText("Unable to load token");
+
                 tvNotificationMessage.setText(
                         "Please check your connection and try again."
                 );
-                btnViewQueueDetails.setEnabled(false);
-                showMessage("Token loading failed: " + error.getMessage());
+
+                showMessage(error.getMessage());
             }
         };
 
         tokenReference.addValueEventListener(tokenListener);
-        tokenListenerAttached = true;
     }
 
-    private void displayTokenDetails(DataSnapshot snapshot) {
-        currentTokenNumber = getStringValue(snapshot, "tokenNumber");
+    // --------------------------------------------------
+    // LINKED-LIST QUEUE LISTENER
+    // --------------------------------------------------
 
-        String serviceName = getStringValue(snapshot, "serviceName");
-        String organizationName = getStringValue(snapshot, "organizationName");
+    private void attachQueueListener() {
 
-        currentStatus = getStringValue(snapshot, "status");
-
-        String savedQueueId = getStringValue(snapshot, "queueId");
-
-        if (savedQueueId != null && !savedQueueId.trim().isEmpty()) {
-            queueId = savedQueueId;
+        if (!tokenOwnerVerified
+                || queueId == null
+                || queueId.trim().isEmpty()) {
+            return;
         }
 
-        if (currentTokenNumber != null) {
-            tvTokenNumber.setText(currentTokenNumber);
+        if (queueReference != null) {
+
+            if (queueListener != null) {
+                queueReference.removeEventListener(queueListener);
+            }
         }
 
-        updateServiceName(organizationName, serviceName);
-        updateQueueStatus(currentStatus);
-        updateProgress(currentStatus);
+        queueReference = FirebaseDatabase.getInstance()
+                .getReference("Queues")
+                .child(queueId);
 
-        btnViewQueueDetails.setEnabled(
-                queueId != null && !queueId.trim().isEmpty()
+        queueListener = new ValueEventListener() {
+
+            @Override
+            public void onDataChange(
+                    @NonNull DataSnapshot queueSnapshot) {
+
+                if (!tokenOwnerVerified) {
+                    return;
+                }
+
+                if (!queueSnapshot.exists()) {
+
+                    tvPeopleAhead.setText("Unavailable");
+                    tvWaitTime.setText("Unavailable");
+                    return;
+                }
+
+                calculateLinkedListPosition(queueSnapshot);
+            }
+
+            @Override
+            public void onCancelled(
+                    @NonNull DatabaseError error) {
+
+                tvPeopleAhead.setText("Position unavailable");
+                tvWaitTime.setText("Try again later");
+            }
+        };
+
+        queueReference.addValueEventListener(queueListener);
+    }
+
+    private void calculateLinkedListPosition(
+            DataSnapshot queueSnapshot) {
+
+        if (currentStatus == null) {
+            return;
+        }
+
+        if (isCancelled(currentStatus)
+                || isSkipped(currentStatus)) {
+
+            tvPeopleAhead.setText("—");
+            tvWaitTime.setText("—");
+            return;
+        }
+
+        if (isCompleted(currentStatus)) {
+
+            tvPeopleAhead.setText("0 people ahead");
+            tvWaitTime.setText("0 min");
+            return;
+        }
+
+        if (isServing(currentStatus)) {
+
+            tvPeopleAhead.setText("0 people ahead");
+            tvWaitTime.setText("Your turn");
+            return;
+        }
+
+        DataSnapshot linkedTokens =
+                queueSnapshot.child("linkedTokens");
+
+        String currentNodeId =
+                getStringValue(queueSnapshot, "headTokenId");
+
+        if (currentNodeId == null || currentNodeId.trim().isEmpty()) {
+
+            tvPeopleAhead.setText("Position unavailable");
+            tvWaitTime.setText("Calculating...");
+            return;
+        }
+
+        long peopleAhead = 0;
+
+        boolean foundMyToken = false;
+        boolean foundServingToken = false;
+
+        int visitedNodes = 0;
+
+        while (currentNodeId != null
+                && !currentNodeId.trim().isEmpty()
+                && visitedNodes < MAX_LINKED_NODES) {
+
+            DataSnapshot node =
+                    linkedTokens.child(currentNodeId);
+
+            if (!node.exists()) {
+                break;
+            }
+
+            visitedNodes++;
+
+            String nodeStatus =
+                    getStringValue(node, "status");
+
+            if (isServing(nodeStatus)) {
+                foundServingToken = true;
+            }
+
+            if (currentNodeId.equals(tokenId)) {
+                foundMyToken = true;
+                break;
+            }
+
+            if (isWaiting(nodeStatus) || isServing(nodeStatus)) {
+                peopleAhead++;
+            }
+
+            currentNodeId =
+                    getStringValue(node, "nextTokenId");
+        }
+
+        if (!foundMyToken) {
+
+            tvPeopleAhead.setText("Position unavailable");
+            tvWaitTime.setText("Refreshing...");
+            return;
+        }
+
+        long estimatedWait = peopleAhead * WAIT_TIME_PER_PERSON;
+
+        tvPeopleAhead.setText(
+                peopleAhead + " people ahead"
         );
 
-        if (isServing(currentStatus)
-                || isCompleted(currentStatus)
-                || isCancelled(currentStatus)) {
-            currentPeopleAhead = 0;
-            currentWaitTime = 0;
-            updatePositionDisplay();
+        if (peopleAhead == 0 && foundServingToken) {
+
+            tvWaitTime.setText("You're next");
+
+        } else {
+
+            tvWaitTime.setText(
+                    estimatedWait + " min"
+            );
         }
     }
+
+    // --------------------------------------------------
+    // DISPLAY DETAILS
+    // --------------------------------------------------
 
     private void updateServiceName(
             String organizationName,
@@ -230,279 +423,211 @@ public class TokenActivity extends AppCompatActivity {
 
         StringBuilder text = new StringBuilder();
 
-        if (organizationName != null && !organizationName.trim().isEmpty()) {
+        if (organizationName != null
+                && !organizationName.trim().isEmpty()) {
+
             text.append(organizationName);
         }
 
-        if (serviceName != null && !serviceName.trim().isEmpty()) {
+        if (serviceName != null
+                && !serviceName.trim().isEmpty()) {
+
             if (text.length() > 0) {
                 text.append(" • ");
             }
+
             text.append(serviceName);
         }
 
-        tvServiceName.setText(
-                text.length() > 0 ? text.toString() : "Queue service"
-        );
-    }
-
-    private void attachAllTokensListener() {
-        if (allTokensReference == null
-                || allTokensListenerAttached
-                || !tokenOwnerVerified
-                || queueId == null
-                || queueId.trim().isEmpty()) {
-            return;
+        if (text.length() == 0) {
+            text.append("Queue service");
         }
 
-        // Read only tokens belonging to this queue.
-        queueTokensQuery = allTokensReference
-                .orderByChild("queueId")
-                .equalTo(queueId);
-
-        allTokensListener = new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (!tokenOwnerVerified || currentTokenNumber == null) {
-                    return;
-                }
-
-                if (isServing(currentStatus)
-                        || isCompleted(currentStatus)
-                        || isCancelled(currentStatus)) {
-                    currentPeopleAhead = 0;
-                    currentWaitTime = 0;
-                    updatePositionDisplay();
-                    return;
-                }
-
-                long myNumber = extractTokenNumber(currentTokenNumber);
-
-                if (myNumber < 0) {
-                    return;
-                }
-
-                long peopleAhead = 0;
-
-                for (DataSnapshot tokenSnapshot : snapshot.getChildren()) {
-                    String otherTokenId = tokenSnapshot.getKey();
-
-                    if (otherTokenId == null || otherTokenId.equals(tokenId)) {
-                        continue;
-                    }
-
-                    String otherStatus =
-                            getStringValue(tokenSnapshot, "status");
-
-                    if (!isActiveWaitingStatus(otherStatus)) {
-                        continue;
-                    }
-
-                    String otherNumber =
-                            getStringValue(tokenSnapshot, "tokenNumber");
-
-                    long otherNumericNumber =
-                            extractTokenNumber(otherNumber);
-
-                    if (otherNumericNumber >= 0
-                            && otherNumericNumber < myNumber) {
-                        peopleAhead++;
-                    }
-                }
-
-                currentPeopleAhead = peopleAhead;
-                currentWaitTime = peopleAhead * 5;
-
-                updatePositionDisplay();
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                tvPeopleAhead.setText("Position unavailable");
-                tvWaitTime.setText("Try again later");
-            }
-        };
-
-        queueTokensQuery.addValueEventListener(allTokensListener);
-        allTokensListenerAttached = true;
-    }
-
-    private boolean isActiveWaitingStatus(String status) {
-        return status != null
-                && (status.equalsIgnoreCase("Waiting")
-                || status.equalsIgnoreCase("Pending")
-                || status.equalsIgnoreCase("Next"));
-    }
-
-    private long extractTokenNumber(String tokenNumber) {
-        if (tokenNumber == null) {
-            return -1;
-        }
-
-        StringBuilder digits = new StringBuilder();
-
-        for (int i = 0; i < tokenNumber.length(); i++) {
-            char character = tokenNumber.charAt(i);
-
-            if (Character.isDigit(character)) {
-                digits.append(character);
-            }
-        }
-
-        if (digits.length() == 0) {
-            return -1;
-        }
-
-        try {
-            return Long.parseLong(digits.toString());
-        } catch (NumberFormatException e) {
-            return -1;
-        }
-    }
-
-    private void updatePositionDisplay() {
-        if (currentPeopleAhead < 0) {
-            return;
-        }
-
-        if (isCancelled(currentStatus)) {
-            tvPeopleAhead.setText("—");
-            tvWaitTime.setText("—");
-            return;
-        }
-
-        tvPeopleAhead.setText(currentPeopleAhead + " people ahead");
-        tvWaitTime.setText(currentWaitTime + " min");
-    }
-
-    private void updateProgress(String status) {
-        int progress;
-
-        if (isWaiting(status)) {
-            progress = 20;
-        } else if (status != null && status.equalsIgnoreCase("Next")) {
-            progress = 70;
-        } else if (isServing(status)) {
-            progress = 90;
-        } else if (isCompleted(status)) {
-            progress = 100;
-        } else {
-            progress = 0;
-        }
-
-        progressQueue.setProgress(progress);
+        tvServiceName.setText(text.toString());
     }
 
     private void updateQueueStatus(String status) {
-        if (status == null || status.trim().isEmpty()) {
+
+        if (status == null) {
             tvQueueStatus.setText("Status unavailable");
             tvNotificationMessage.setText(
                     "Your token status is being updated."
             );
-            tvProgressStart.setText("Queue started");
-            tvProgressEnd.setText("Your turn");
             return;
         }
 
         if (isWaiting(status)) {
+
             tvQueueStatus.setText("You're in the queue!");
+
             tvNotificationMessage.setText(
-                    "Your token is active. Your position will update automatically."
+                    "Your token is active. Your position updates automatically."
             );
+
             tvProgressStart.setText("Waiting");
             tvProgressEnd.setText("Your turn");
 
-        } else if (status.equalsIgnoreCase("Next")) {
+        } else if ("Next".equalsIgnoreCase(status)) {
+
             tvQueueStatus.setText("You're next!");
+
             tvNotificationMessage.setText(
                     "Please get ready. Your turn is approaching."
             );
+
             tvProgressStart.setText("Almost there");
             tvProgressEnd.setText("You're next");
 
         } else if (isServing(status)) {
+
             tvQueueStatus.setText("It's your turn!");
+
             tvNotificationMessage.setText(
                     "Please proceed to the service counter."
             );
+
             tvProgressStart.setText("Serving");
             tvProgressEnd.setText("Your turn");
 
         } else if (isCompleted(status)) {
+
             tvQueueStatus.setText("Service completed!");
+
             tvNotificationMessage.setText(
                     "Your queue session has been completed."
             );
+
             tvProgressStart.setText("Completed");
             tvProgressEnd.setText("Finished");
 
         } else if (isCancelled(status)) {
+
             tvQueueStatus.setText("Queue cancelled");
+
             tvNotificationMessage.setText(
                     "This token is no longer active."
             );
+
             tvProgressStart.setText("Cancelled");
             tvProgressEnd.setText("Inactive");
 
+        } else if (isSkipped(status)) {
+
+            tvQueueStatus.setText("Token skipped");
+
+            tvNotificationMessage.setText(
+                    "This token has been skipped by the administrator."
+            );
+
+            tvProgressStart.setText("Skipped");
+            tvProgressEnd.setText("Inactive");
+
         } else {
+
             tvQueueStatus.setText("Queue status: " + status);
+
             tvNotificationMessage.setText(
                     "Your token status has been updated."
             );
         }
     }
 
+    private void updateProgress(String status) {
+
+        int progress = 0;
+
+        if (isWaiting(status)) {
+            progress = 20;
+        } else if ("Next".equalsIgnoreCase(status)) {
+            progress = 70;
+        } else if (isServing(status)) {
+            progress = 90;
+        } else if (isCompleted(status)) {
+            progress = 100;
+        }
+
+        progressQueue.setProgress(progress);
+    }
+
+    // --------------------------------------------------
+    // STATUS HELPERS
+    // --------------------------------------------------
+
     private boolean isWaiting(String status) {
+
         return status != null
                 && (status.equalsIgnoreCase("Waiting")
                 || status.equalsIgnoreCase("Pending"));
     }
 
     private boolean isServing(String status) {
-        return status != null && status.equalsIgnoreCase("Serving");
+
+        return status != null
+                && status.equalsIgnoreCase("Serving");
     }
 
     private boolean isCompleted(String status) {
+
         return status != null
-                && (status.equalsIgnoreCase("Served")
-                || status.equalsIgnoreCase("Completed"));
+                && (status.equalsIgnoreCase("Completed")
+                || status.equalsIgnoreCase("Served"));
     }
 
     private boolean isCancelled(String status) {
+
         return status != null
                 && (status.equalsIgnoreCase("Cancelled")
                 || status.equalsIgnoreCase("Canceled"));
     }
 
-    private String getStringValue(DataSnapshot snapshot, String key) {
-        Object value = snapshot.child(key).getValue();
-        return value == null ? null : String.valueOf(value);
+    private boolean isSkipped(String status) {
+
+        return status != null
+                && status.equalsIgnoreCase("Skipped");
     }
 
+    // --------------------------------------------------
+    // DATA HELPER
+    // --------------------------------------------------
+
+    private String getStringValue(
+            DataSnapshot snapshot,
+            String key) {
+
+        Object value = snapshot.child(key).getValue();
+
+        if (value == null) {
+            return null;
+        }
+
+        return String.valueOf(value);
+    }
+
+    // --------------------------------------------------
+    // LISTENER CLEANUP
+    // --------------------------------------------------
+
     private void detachListeners() {
-        if (tokenReference != null
-                && tokenListener != null
-                && tokenListenerAttached) {
+
+        if (tokenReference != null && tokenListener != null) {
             tokenReference.removeEventListener(tokenListener);
         }
 
-        if (queueTokensQuery != null
-                && allTokensListener != null
-                && allTokensListenerAttached) {
-            queueTokensQuery.removeEventListener(allTokensListener);
+        if (queueReference != null && queueListener != null) {
+            queueReference.removeEventListener(queueListener);
         }
 
         tokenListener = null;
-        allTokensListener = null;
-        queueTokensQuery = null;
-
-        tokenListenerAttached = false;
-        allTokensListenerAttached = false;
-        tokenOwnerVerified = false;
+        queueListener = null;
     }
 
     private void showMessage(String message) {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+
+        Toast.makeText(
+                this,
+                message,
+                Toast.LENGTH_LONG
+        ).show();
     }
 
     @Override

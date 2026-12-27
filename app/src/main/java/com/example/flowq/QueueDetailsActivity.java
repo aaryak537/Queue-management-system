@@ -312,17 +312,17 @@ public class QueueDetailsActivity extends AppCompatActivity {
 
             if (isServing(status)) {
                 servingNumber = number;
-            } else if (isWaiting(status)) {
+            }
+
+            if (isWaiting(status)) {
                 waitingCount++;
-                if (!isEmpty(currentTokenId) && currentTokenId.equals(cursorId)) {
-                    foundMyToken = true;
-                } else if (!isEmpty(currentTokenId) && !foundMyToken) {
-                    peopleAhead++;
-                }
             }
 
             if (!isEmpty(currentTokenId) && currentTokenId.equals(cursorId)) {
                 foundMyToken = true;
+            } else if (!isEmpty(currentTokenId) && !foundMyToken
+                    && (isWaiting(status) || isServing(status))) {
+                peopleAhead++;
             }
 
             cursorId = readString(node, "nextTokenId");

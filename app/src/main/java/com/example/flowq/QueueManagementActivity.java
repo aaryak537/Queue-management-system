@@ -53,7 +53,8 @@ public class QueueManagementActivity extends AppCompatActivity {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
 
         if (user == null) {
-            Toast.makeText(this, "Please log in again.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Please log in again.",
+                    Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -71,11 +72,16 @@ public class QueueManagementActivity extends AppCompatActivity {
                     public void onClick(View view) {
                         showCreateQueueDialog();
                     }
-                });
+                }
+        );
 
         loadQueues();
         loadTokens();
     }
+
+    // ---------------------------------------------------------
+    // FIREBASE LISTENERS
+    // ---------------------------------------------------------
 
     private void loadQueues() {
         queueListener = new ValueEventListener() {
@@ -111,6 +117,10 @@ public class QueueManagementActivity extends AppCompatActivity {
         tokensRef.addValueEventListener(tokenListener);
     }
 
+    // ---------------------------------------------------------
+    // RENDER QUEUES
+    // ---------------------------------------------------------
+
     private void renderQueues() {
         if (queueCardsContainer == null || latestQueues == null) {
             return;
@@ -142,29 +152,31 @@ public class QueueManagementActivity extends AppCompatActivity {
 
             totalWaiting += waiting;
 
-            queueCardsContainer.addView(
-                    createQueueCard(
-                            queueId,
-                            getQueueName(queue),
-                            readString(queue, "category", "type"),
-                            readString(queue, "service", "serviceName"),
-                            readString(queue, "location", "address"),
-                            active,
-                            waiting,
-                            serving
-                    )
+            CardView queueCard = createQueueCard(
+                    queueId,
+                    getQueueName(queue),
+                    readString(queue, "category", "type"),
+                    readString(queue, "service", "serviceName"),
+                    readString(queue, "location", "address"),
+                    active,
+                    waiting,
+                    serving
             );
+
+            queueCardsContainer.addView(queueCard);
         }
 
         tvQueueSummary.setText(
-                queueCount + " queues • " +
-                        activeCount + " open • " +
-                        totalWaiting + " waiting"
+                queueCount + " queues • "
+                        + activeCount + " open • "
+                        + totalWaiting + " waiting"
         );
 
         if (queueCount == 0) {
             TextView empty = new TextView(this);
-            empty.setText("No queues created yet. Create a queue to get started.");
+            empty.setText(
+                    "No queues created yet. Create a queue to get started."
+            );
             empty.setTextColor(0xFF77718F);
             empty.setTextSize(14);
             empty.setGravity(Gravity.CENTER);
@@ -173,6 +185,10 @@ public class QueueManagementActivity extends AppCompatActivity {
             queueCardsContainer.addView(empty);
         }
     }
+
+    // ---------------------------------------------------------
+    // QUEUE CARD
+    // ---------------------------------------------------------
 
     private CardView createQueueCard(
             final String queueId,
@@ -194,6 +210,7 @@ public class QueueManagementActivity extends AppCompatActivity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(15), dp(16), dp(15));
 
+        // Queue title and status.
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setOrientation(LinearLayout.HORIZONTAL);
@@ -214,6 +231,7 @@ public class QueueManagementActivity extends AppCompatActivity {
         title.setTextColor(0xFF17136F);
         title.setTextSize(17);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
+
         titleColumn.addView(title);
 
         String subtitle = "";
@@ -231,7 +249,9 @@ public class QueueManagementActivity extends AppCompatActivity {
         }
 
         TextView detail = new TextView(this);
-        detail.setText(subtitle.isEmpty() ? "Queue service" : subtitle);
+        detail.setText(
+                subtitle.isEmpty() ? "Queue service" : subtitle
+        );
         detail.setTextColor(0xFF77718F);
         detail.setTextSize(12);
 
@@ -255,6 +275,7 @@ public class QueueManagementActivity extends AppCompatActivity {
         header.addView(status);
         body.addView(header);
 
+        // Queue location.
         if (location != null && !location.trim().isEmpty()) {
             TextView locationView = new TextView(this);
             locationView.setText(location);
@@ -271,6 +292,7 @@ public class QueueManagementActivity extends AppCompatActivity {
             body.addView(locationView, locationParams);
         }
 
+        // Waiting and serving statistics.
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
         stats.setPadding(0, dp(13), 0, dp(13));
@@ -298,6 +320,10 @@ public class QueueManagementActivity extends AppCompatActivity {
 
         body.addView(stats);
 
+        // Customer token list.
+        addCustomerTokenList(body, queueId);
+
+        // Queue actions.
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
@@ -364,6 +390,101 @@ public class QueueManagementActivity extends AppCompatActivity {
         return card;
     }
 
+    // ---------------------------------------------------------
+    // CUSTOMER TOKEN LIST INSIDE EACH QUEUE CARD
+    // ---------------------------------------------------------
+
+    private void addCustomerTokenList(
+            LinearLayout parent,
+            String queueId) {
+
+        TextView heading = new TextView(this);
+        heading.setText("Customer Tokens");
+        heading.setTextColor(0xFF17136F);
+        heading.setTextSize(14);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+
+        LinearLayout.LayoutParams headingParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        headingParams.topMargin = dp(4);
+        parent.addView(heading, headingParams);
+
+        LinearLayout tokenList = new LinearLayout(this);
+        tokenList.setOrientation(LinearLayout.VERTICAL);
+        tokenList.setPadding(dp(10), dp(8), dp(10), dp(8));
+        tokenList.setBackgroundColor(0xFFF5F2FF);
+
+        int visibleCount = 0;
+
+        if (latestTokens != null) {
+            for (DataSnapshot token : latestTokens.getChildren()) {
+                String tokenQueueId =
+                        readString(token, "queueId");
+
+                if (!queueId.equals(tokenQueueId)) {
+                    continue;
+                }
+
+                String tokenStatus = readString(token, "status");
+
+                if (!isActiveTokenStatus(tokenStatus)) {
+                    continue;
+                }
+
+                String tokenNumber = readString(token, "tokenNumber");
+                String customerName = readString(
+                        token,
+                        "customerName",
+                        "name"
+                );
+
+                if (customerName == null || customerName.trim().isEmpty()) {
+                    customerName = "Customer";
+                }
+
+                if (tokenNumber == null || tokenNumber.trim().isEmpty()) {
+                    tokenNumber = "Token";
+                }
+
+                TextView tokenRow = new TextView(this);
+                tokenRow.setText(
+                        tokenNumber + "  •  " + customerName
+                                + "  •  " + tokenStatus
+                );
+                tokenRow.setTextColor(0xFF393052);
+                tokenRow.setTextSize(12);
+                tokenRow.setPadding(0, dp(5), 0, dp(5));
+
+                tokenList.addView(tokenRow);
+                visibleCount++;
+            }
+        }
+
+        if (visibleCount == 0) {
+            TextView empty = new TextView(this);
+            empty.setText("No active customer tokens yet.");
+            empty.setTextColor(0xFF77718F);
+            empty.setTextSize(12);
+            empty.setPadding(0, dp(5), 0, dp(5));
+
+            tokenList.addView(empty);
+        }
+
+        parent.addView(tokenList);
+    }
+
+    private boolean isActiveTokenStatus(String status) {
+        return status != null
+                && (status.equalsIgnoreCase("Waiting")
+                || status.equalsIgnoreCase("Pending")
+                || status.equalsIgnoreCase("Next")
+                || status.equalsIgnoreCase("Serving"));
+    }
+
     private TextView makeStat(String value) {
         TextView view = new TextView(this);
         view.setText(value);
@@ -374,6 +495,10 @@ public class QueueManagementActivity extends AppCompatActivity {
         return view;
     }
 
+    // ---------------------------------------------------------
+    // TOKEN COUNTS
+    // ---------------------------------------------------------
+
     private int countTokens(String queueId, String requiredStatus) {
         int count = 0;
 
@@ -382,11 +507,8 @@ public class QueueManagementActivity extends AppCompatActivity {
         }
 
         for (DataSnapshot token : latestTokens.getChildren()) {
-            String tokenQueueId =
-                    token.child("queueId").getValue(String.class);
-
-            String status =
-                    token.child("status").getValue(String.class);
+            String tokenQueueId = readString(token, "queueId");
+            String status = readString(token, "status");
 
             if (!queueId.equals(tokenQueueId) || status == null) {
                 continue;
@@ -403,6 +525,10 @@ public class QueueManagementActivity extends AppCompatActivity {
 
         return count;
     }
+
+    // ---------------------------------------------------------
+    // PAUSE / RESUME QUEUE
+    // ---------------------------------------------------------
 
     private void toggleQueue(
             final String queueId,
@@ -435,15 +561,15 @@ public class QueueManagementActivity extends AppCompatActivity {
                     ).show();
                 })
                 .addOnFailureListener(error ->
-                        showError("Could not update queue: " + error.getMessage()));
+                        showError("Could not update queue: "
+                                + error.getMessage()));
     }
 
-    /*
-     * Select the oldest waiting token, then use a transaction
-     * to prevent two admin devices from serving the same token.
-     */
-    private void serveNextCustomer(final String queueId) {
+    // ---------------------------------------------------------
+    // SERVE NEXT CUSTOMER
+    // ---------------------------------------------------------
 
+    private void serveNextCustomer(final String queueId) {
         if (servingInProgress) {
             return;
         }
@@ -462,12 +588,10 @@ public class QueueManagementActivity extends AppCompatActivity {
         DataSnapshot selected = null;
         long oldestTime = Long.MAX_VALUE;
 
+        // Find the oldest waiting token.
         for (DataSnapshot token : latestTokens.getChildren()) {
-            String tokenQueueId =
-                    token.child("queueId").getValue(String.class);
-
-            String status =
-                    token.child("status").getValue(String.class);
+            String tokenQueueId = readString(token, "queueId");
+            String status = readString(token, "status");
 
             if (!queueId.equals(tokenQueueId) || !isWaiting(status)) {
                 continue;
@@ -499,6 +623,8 @@ public class QueueManagementActivity extends AppCompatActivity {
 
         servingInProgress = true;
 
+        // Transaction prevents two admin devices from serving
+        // the same waiting token at the same time.
         tokensRef.child(tokenId).runTransaction(
                 new Transaction.Handler() {
 
@@ -508,10 +634,12 @@ public class QueueManagementActivity extends AppCompatActivity {
                             @NonNull MutableData currentData) {
 
                         String currentQueueId =
-                                currentData.child("queueId").getValue(String.class);
+                                currentData.child("queueId")
+                                        .getValue(String.class);
 
                         String currentStatus =
-                                currentData.child("status").getValue(String.class);
+                                currentData.child("status")
+                                        .getValue(String.class);
 
                         if (!queueId.equals(currentQueueId)
                                 || !isWaiting(currentStatus)) {
@@ -540,18 +668,21 @@ public class QueueManagementActivity extends AppCompatActivity {
 
                         if (!committed || snapshot == null) {
                             servingInProgress = false;
-                            showError("This token has already been updated. Refreshing queue.");
+                            showError(
+                                    "This token has already been updated. Refreshing queue."
+                            );
                             return;
                         }
 
-                        String uid =
-                                snapshot.child("userId").getValue(String.class);
+                        String uid = readString(snapshot, "userId");
 
                         Object numberValue =
                                 snapshot.child("tokenNumber").getValue();
 
                         final String tokenNumber =
-                                numberValue == null ? tokenId : String.valueOf(numberValue);
+                                numberValue == null
+                                        ? tokenId
+                                        : String.valueOf(numberValue);
 
                         if (uid == null || uid.trim().isEmpty()) {
                             servingInProgress = false;
@@ -559,6 +690,8 @@ public class QueueManagementActivity extends AppCompatActivity {
                             return;
                         }
 
+                        // Sync the customer's UserTokens record and
+                        // create the status notification.
                         QueueHelper.syncServingToken(
                                 uid,
                                 tokenId,
@@ -572,7 +705,8 @@ public class QueueManagementActivity extends AppCompatActivity {
                                         servingInProgress = false;
 
                                         FirebaseUser admin =
-                                                FirebaseAuth.getInstance().getCurrentUser();
+                                                FirebaseAuth.getInstance()
+                                                        .getCurrentUser();
 
                                         if (admin != null) {
                                             QueueHelper.logAdminAction(
@@ -587,7 +721,8 @@ public class QueueManagementActivity extends AppCompatActivity {
 
                                         if (syncError != null) {
                                             showError(
-                                                    "Token was set to Serving, but customer sync failed: "
+                                                    "Token was set to Serving, "
+                                                            + "but customer sync failed: "
                                                             + syncError.getMessage()
                                             );
                                             return;
@@ -607,8 +742,11 @@ public class QueueManagementActivity extends AppCompatActivity {
         );
     }
 
-    private void showCreateQueueDialog() {
+    // ---------------------------------------------------------
+    // CREATE QUEUE
+    // ---------------------------------------------------------
 
+    private void showCreateQueueDialog() {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(8), dp(20), 0);
@@ -628,7 +766,6 @@ public class QueueManagementActivity extends AppCompatActivity {
                 .setView(form)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Create", (dialog, which) -> {
-
                     String name =
                             nameInput.getText().toString().trim();
 
@@ -713,7 +850,6 @@ public class QueueManagementActivity extends AppCompatActivity {
 
         ref.setValue(queue)
                 .addOnSuccessListener(unused -> {
-
                     QueueHelper.logAdminAction(
                             user.getUid(),
                             "Queue created",
@@ -730,6 +866,10 @@ public class QueueManagementActivity extends AppCompatActivity {
                         showError("Could not create queue: "
                                 + error.getMessage()));
     }
+
+    // ---------------------------------------------------------
+    // FIREBASE DATA HELPERS
+    // ---------------------------------------------------------
 
     private String getQueueName(DataSnapshot queue) {
         String name = readString(
@@ -748,11 +888,14 @@ public class QueueManagementActivity extends AppCompatActivity {
             String... keys) {
 
         for (String key : keys) {
-            String value =
-                    snapshot.child(key).getValue(String.class);
+            Object value = snapshot.child(key).getValue();
 
-            if (value != null && !value.trim().isEmpty()) {
-                return value.trim();
+            if (value != null) {
+                String result = String.valueOf(value);
+
+                if (!result.trim().isEmpty()) {
+                    return result.trim();
+                }
             }
         }
 
@@ -760,7 +903,6 @@ public class QueueManagementActivity extends AppCompatActivity {
     }
 
     private boolean isQueueActive(DataSnapshot queue) {
-
         Boolean active =
                 queue.child("isActive").getValue(Boolean.class);
 
@@ -803,16 +945,20 @@ public class QueueManagementActivity extends AppCompatActivity {
         );
     }
 
+    // ---------------------------------------------------------
+    // REMOVE FIREBASE LISTENERS
+    // ---------------------------------------------------------
+
     @Override
     protected void onDestroy() {
-        super.onDestroy();
-
-        if (queueListener != null) {
+        if (queueListener != null && queuesRef != null) {
             queuesRef.removeEventListener(queueListener);
         }
 
-        if (tokenListener != null) {
+        if (tokenListener != null && tokensRef != null) {
             tokensRef.removeEventListener(tokenListener);
         }
+
+        super.onDestroy();
     }
 }

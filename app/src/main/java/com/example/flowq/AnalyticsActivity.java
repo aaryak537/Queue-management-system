@@ -20,7 +20,9 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -28,7 +30,6 @@ import java.util.Map;
 public class AnalyticsActivity extends AppCompatActivity {
 
     private FirebaseAuth auth;
-
     private DatabaseReference adminRef;
     private DatabaseReference tokensRef;
     private DatabaseReference queuesRef;
@@ -39,8 +40,12 @@ public class AnalyticsActivity extends AppCompatActivity {
 
     private boolean authorized = false;
     private boolean listenersAttached = false;
-    private boolean firstTokenLoad = true;
-    private boolean firstQueueLoad = true;
+
+    private DataSnapshot latestTokens;
+    private DataSnapshot latestQueues;
+
+    private final Map<String, Integer> queueCounterMap =
+            new HashMap<String, Integer>();
 
     private TextView tvTotalTokens;
     private TextView tvTotalServed;
@@ -49,6 +54,7 @@ public class AnalyticsActivity extends AppCompatActivity {
     private TextView tvAverageWait;
     private TextView tvPeriodLabel;
     private TextView tvSmartInsight;
+    private TextView tvLastUpdated;
 
     private TextView btnDaily;
     private TextView btnWeekly;
@@ -75,17 +81,16 @@ public class AnalyticsActivity extends AppCompatActivity {
     };
 
     private final String[] dayNames = {
-            "Monday", "Tuesday", "Wednesday",
-            "Thursday", "Friday", "Saturday", "Sunday"
+            "Monday", "Tuesday", "Wednesday", "Thursday",
+            "Friday", "Saturday", "Sunday"
     };
 
     private String selectedPeriod = "Daily";
 
-    private DataSnapshot latestTokens;
-    private DataSnapshot latestQueues;
-
-    private final Map<String, Integer> queueCounterMap =
-            new HashMap<String, Integer>();
+    private long periodStart;
+    private long periodEnd;
+    private long weekStart;
+    private long nextWeekStart;
 
     private int totalTokens;
     private int completedServices;
@@ -98,14 +103,8 @@ public class AnalyticsActivity extends AppCompatActivity {
 
     private final int[] counterTotal = new int[3];
     private final int[] counterCompleted = new int[3];
-
     private final int[] weeklyCreated = new int[7];
-    private final int[] weeklyStillWaiting = new int[7];
-
-    private long periodStart;
-    private long periodEnd;
-    private long weekStart;
-    private long nextWeekStart;
+    private final int[] weeklyWaiting = new int[7];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -119,10 +118,10 @@ public class AnalyticsActivity extends AppCompatActivity {
             return;
         }
 
-        String uid = auth.getCurrentUser().getUid();
-
         DatabaseReference root =
                 FirebaseDatabase.getInstance().getReference();
+
+        String uid = auth.getCurrentUser().getUid();
 
         adminRef = root.child("Admin").child(uid);
         tokensRef = root.child("Tokens");
@@ -130,25 +129,23 @@ public class AnalyticsActivity extends AppCompatActivity {
 
         initializeViews();
         setupPeriodButtons();
-        setupRefresh();
-
+        setupRefreshButton();
         updatePeriodSelection();
+        calculatePeriodDates();
+
+        tvSmartInsight.setText("Checking administrator access...");
+        tvLastUpdated.setText("Connecting to live Firebase data...");
     }
 
-    // ------------------------------------------------
-    // INITIALIZATION
-    // ------------------------------------------------
-
     private void initializeViews() {
-
         tvTotalTokens = findViewById(R.id.tvTotalTokens);
         tvTotalServed = findViewById(R.id.tvTotalServed);
         tvWaitingTokens = findViewById(R.id.tvWaitingTokens);
         tvCompletionRate = findViewById(R.id.tvCompletionRate);
-
         tvAverageWait = findViewById(R.id.tvAverageWait);
         tvPeriodLabel = findViewById(R.id.tvPeriodLabel);
         tvSmartInsight = findViewById(R.id.tvSmartInsight);
+        tvLastUpdated = findViewById(R.id.tvLastUpdated);
 
         btnDaily = findViewById(R.id.btnDaily);
         btnWeekly = findViewById(R.id.btnWeekly);
@@ -162,42 +159,96 @@ public class AnalyticsActivity extends AppCompatActivity {
         progressVerification = findViewById(R.id.progressVerification);
         progressSupport = findViewById(R.id.progressSupport);
 
-        chartBars = new View[7];
-
-        for (int i = 0; i < 7; i++) {
+        chartBars = new View[barIds.length];
+        for (int i = 0; i < barIds.length; i++) {
             chartBars[i] = findViewById(barIds[i]);
         }
     }
 
-    // ------------------------------------------------
-    // ADMIN VERIFICATION
-    // ------------------------------------------------
+    private void setupPeriodButtons() {
+        btnDaily.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                changePeriod("Daily");
+            }
+        });
+        btnWeekly.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                changePeriod("Weekly");
+            }
+        });
+        btnMonthly.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                changePeriod("Monthly");
+            }
+        });
+    }
+
+    private void setupRefreshButton() {
+        findViewById(R.id.btnRefreshAnalytics).setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        if (!authorized) {
+                            Toast.makeText(AnalyticsActivity.this,
+                                    "Analytics is not connected yet.",
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        calculateAndDisplay();
+                        Toast.makeText(AnalyticsActivity.this,
+                                "Analytics refreshed.",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void changePeriod(String period) {
+        if (period.equals(selectedPeriod)) return;
+
+        selectedPeriod = period;
+        updatePeriodSelection();
+        calculatePeriodDates();
+
+        if (latestTokens != null && latestQueues != null && authorized) {
+            calculateAndDisplay();
+        }
+    }
+
+    private void updatePeriodSelection() {
+        stylePeriodButton(btnDaily, "Daily".equals(selectedPeriod));
+        stylePeriodButton(btnWeekly, "Weekly".equals(selectedPeriod));
+        stylePeriodButton(btnMonthly, "Monthly".equals(selectedPeriod));
+
+        tvPeriodLabel.setText(
+                "Showing " + selectedPeriod.toLowerCase(Locale.ROOT)
+                        + " performance");
+    }
+
+    private void stylePeriodButton(TextView button, boolean selected) {
+        GradientDrawable background = new GradientDrawable();
+        background.setCornerRadius(dpToPx(12));
+        background.setColor(selected ? 0xFF6138D8 : 0x00FFFFFF);
+        button.setBackground(background);
+        button.setTextColor(selected ? 0xFFFFFFFF : 0xFF514A91);
+        button.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+    }
 
     private void verifyAdmin() {
-
-        if (adminListener != null) {
-            return;
-        }
+        if (adminListener != null) return;
 
         adminListener = new ValueEventListener() {
             @Override
-            public void onDataChange(
-                    @NonNull DataSnapshot snapshot) {
-
-                Boolean active =
-                        snapshot.child("active").getValue(Boolean.class);
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Boolean active = snapshot.child("active").getValue(Boolean.class);
 
                 if (active == null || !active) {
-
                     authorized = false;
                     detachDataListeners();
-
-                    Toast.makeText(
-                            AnalyticsActivity.this,
-                            "Admin access is not active.",
-                            Toast.LENGTH_LONG
-                    ).show();
-
+                    Toast.makeText(AnalyticsActivity.this,
+                            "Admin access is not active.", Toast.LENGTH_LONG).show();
                     finish();
                     return;
                 }
@@ -207,18 +258,11 @@ public class AnalyticsActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
-
+            public void onCancelled(@NonNull DatabaseError error) {
                 authorized = false;
-
-                Toast.makeText(
-                        AnalyticsActivity.this,
-                        "Admin verification failed: "
-                                + error.getMessage(),
-                        Toast.LENGTH_LONG
-                ).show();
-
+                Toast.makeText(AnalyticsActivity.this,
+                        "Admin verification failed: " + error.getMessage(),
+                        Toast.LENGTH_LONG).show();
                 finish();
             }
         };
@@ -226,194 +270,36 @@ public class AnalyticsActivity extends AppCompatActivity {
         adminRef.addValueEventListener(adminListener);
     }
 
-    // ------------------------------------------------
-    // PERIOD SELECTION
-    // ------------------------------------------------
-
-    private void setupPeriodButtons() {
-
-        btnDaily.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        changePeriod("Daily");
-                    }
-                });
-
-        btnWeekly.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        changePeriod("Weekly");
-                    }
-                });
-
-        btnMonthly.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        changePeriod("Monthly");
-                    }
-                });
-    }
-
-    private void changePeriod(String period) {
-
-        if (period.equals(selectedPeriod)) {
-            return;
-        }
-
-        selectedPeriod = period;
-
-        updatePeriodSelection();
-        refreshAnalytics();
-    }
-
-    private void updatePeriodSelection() {
-
-        stylePeriodButton(
-                btnDaily,
-                "Daily".equals(selectedPeriod)
-        );
-
-        stylePeriodButton(
-                btnWeekly,
-                "Weekly".equals(selectedPeriod)
-        );
-
-        stylePeriodButton(
-                btnMonthly,
-                "Monthly".equals(selectedPeriod)
-        );
-
-        tvPeriodLabel.setText(
-                "Showing "
-                        + selectedPeriod.toLowerCase(Locale.ROOT)
-                        + " performance"
-        );
-    }
-
-    private void stylePeriodButton(
-            TextView button,
-            boolean selected) {
-
-        GradientDrawable background = new GradientDrawable();
-
-        background.setCornerRadius(dpToPx(12));
-
-        if (selected) {
-            background.setColor(0xFF6138D8);
-            button.setTextColor(0xFFFFFFFF);
-        } else {
-            background.setColor(0x00FFFFFF);
-            button.setTextColor(0xFF514A91);
-        }
-
-        button.setBackground(background);
-
-        button.setTypeface(
-                null,
-                selected ? Typeface.BOLD : Typeface.NORMAL
-        );
-    }
-
-    // ------------------------------------------------
-    // REFRESH
-    // ------------------------------------------------
-
-    private void setupRefresh() {
-
-        findViewById(R.id.btnRefreshAnalytics)
-                .setOnClickListener(
-                        new View.OnClickListener() {
-                            @Override
-                            public void onClick(View view) {
-                                refreshAnalytics();
-                            }
-                        });
-    }
-
-    private void refreshAnalytics() {
-
-        if (!authorized) {
-            return;
-        }
-
-        calculatePeriodDates();
-
-        if (latestQueues != null && latestTokens != null) {
-            calculateAndDisplay();
-        } else {
-            tvSmartInsight.setText(
-                    "Loading live queue information..."
-            );
-        }
-    }
-
-    // ------------------------------------------------
-    // LIVE FIREBASE LISTENERS
-    // ------------------------------------------------
-
     private void attachDataListeners() {
-
-        if (!authorized || listenersAttached) {
-            return;
-        }
+        if (!authorized || listenersAttached) return;
 
         listenersAttached = true;
-
-        firstQueueLoad = true;
-        firstTokenLoad = true;
-
-        tvSmartInsight.setText(
-                "Loading live queue information..."
-        );
+        tvSmartInsight.setText("Loading live queue and token information...");
 
         queueListener = new ValueEventListener() {
-
             @Override
-            public void onDataChange(
-                    @NonNull DataSnapshot snapshot) {
-
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
                 latestQueues = snapshot;
-
                 buildQueueCounterMap();
-
-                if (!firstQueueLoad) {
-                    calculateAndDisplay();
-                }
-
-                firstQueueLoad = false;
+                calculateAndDisplay();
             }
 
             @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
-
-                showLoadError(error);
+            public void onCancelled(@NonNull DatabaseError error) {
+                showLoadError("Queues", error);
             }
         };
 
         tokenListener = new ValueEventListener() {
-
             @Override
-            public void onDataChange(
-                    @NonNull DataSnapshot snapshot) {
-
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
                 latestTokens = snapshot;
-
-                if (!firstTokenLoad) {
-                    calculateAndDisplay();
-                }
-
-                firstTokenLoad = false;
+                calculateAndDisplay();
             }
 
             @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
-
-                showLoadError(error);
+            public void onCancelled(@NonNull DatabaseError error) {
+                showLoadError("Tokens", error);
             }
         };
 
@@ -422,7 +308,6 @@ public class AnalyticsActivity extends AppCompatActivity {
     }
 
     private void detachDataListeners() {
-
         if (queueListener != null) {
             queuesRef.removeEventListener(queueListener);
             queueListener = null;
@@ -436,27 +321,16 @@ public class AnalyticsActivity extends AppCompatActivity {
         listenersAttached = false;
     }
 
-    private void showLoadError(DatabaseError error) {
-
-        tvSmartInsight.setText(
-                "Unable to load analytics. Please refresh."
-        );
-
-        tvAverageWait.setText("—");
-
-        Toast.makeText(
-                this,
-                "Analytics error: " + error.getMessage(),
-                Toast.LENGTH_LONG
-        ).show();
+    private void showLoadError(String source, DatabaseError error) {
+        tvLastUpdated.setText("Live data connection error");
+        tvSmartInsight.setText("Unable to read " + source
+                + ". Check Firebase Database Rules and connection.");
+        Toast.makeText(this, source + " analytics error: "
+                + error.getMessage(), Toast.LENGTH_LONG).show();
     }
 
     private void calculateAndDisplay() {
-
-        if (!authorized || latestTokens == null
-                || latestQueues == null) {
-            return;
-        }
+        if (!authorized || latestTokens == null || latestQueues == null) return;
 
         calculatePeriodDates();
         buildQueueCounterMap();
@@ -466,42 +340,15 @@ public class AnalyticsActivity extends AppCompatActivity {
         displayWeeklyChart();
         displayCounterPerformance();
         displaySmartInsight();
+
+        SimpleDateFormat formatter = new SimpleDateFormat(
+                "dd MMM yyyy, hh:mm:ss a", Locale.getDefault());
+        tvLastUpdated.setText(
+                "● LIVE  •  Updated " + formatter.format(new Date()));
     }
-
-    // ------------------------------------------------
-    // RESET STATISTICS
-    // ------------------------------------------------
-
-    private void resetStatistics() {
-
-        totalTokens = 0;
-        completedServices = 0;
-        waitingNow = 0;
-        cancelledTokens = 0;
-        completionRate = 0;
-
-        totalWaitMillis = 0;
-        validWaitCount = 0;
-
-        for (int i = 0; i < 3; i++) {
-            counterTotal[i] = 0;
-            counterCompleted[i] = 0;
-        }
-
-        for (int i = 0; i < 7; i++) {
-            weeklyCreated[i] = 0;
-            weeklyStillWaiting[i] = 0;
-        }
-    }
-
-    // ------------------------------------------------
-    // PERIOD DATE CALCULATION
-    // ------------------------------------------------
 
     private void calculatePeriodDates() {
-
         Calendar now = Calendar.getInstance();
-
         Calendar start = (Calendar) now.clone();
 
         start.set(Calendar.HOUR_OF_DAY, 0);
@@ -510,17 +357,13 @@ public class AnalyticsActivity extends AppCompatActivity {
         start.set(Calendar.MILLISECOND, 0);
 
         if ("Weekly".equals(selectedPeriod)) {
-
             start.setFirstDayOfWeek(Calendar.MONDAY);
             start.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
-
         } else if ("Monthly".equals(selectedPeriod)) {
-
             start.set(Calendar.DAY_OF_MONTH, 1);
         }
 
         Calendar end = (Calendar) start.clone();
-
         if ("Daily".equals(selectedPeriod)) {
             end.add(Calendar.DAY_OF_MONTH, 1);
         } else if ("Weekly".equals(selectedPeriod)) {
@@ -533,45 +376,28 @@ public class AnalyticsActivity extends AppCompatActivity {
         periodEnd = end.getTimeInMillis();
 
         Calendar monday = (Calendar) now.clone();
-
         monday.setFirstDayOfWeek(Calendar.MONDAY);
         monday.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
-
         monday.set(Calendar.HOUR_OF_DAY, 0);
         monday.set(Calendar.MINUTE, 0);
         monday.set(Calendar.SECOND, 0);
         monday.set(Calendar.MILLISECOND, 0);
 
         weekStart = monday.getTimeInMillis();
-
         Calendar nextMonday = (Calendar) monday.clone();
         nextMonday.add(Calendar.WEEK_OF_YEAR, 1);
-
         nextWeekStart = nextMonday.getTimeInMillis();
     }
 
-    // ------------------------------------------------
-    // QUEUE TO COUNTER MAPPING
-    // ------------------------------------------------
-
     private void buildQueueCounterMap() {
-
         queueCounterMap.clear();
-
-        if (latestQueues == null) {
-            return;
-        }
+        if (latestQueues == null) return;
 
         for (DataSnapshot queue : latestQueues.getChildren()) {
-
             String queueId = queue.getKey();
-
-            if (queueId == null) {
-                continue;
-            }
+            if (queueId == null) continue;
 
             int counter = getCounterNumber(queue);
-
             if (counter >= 1 && counter <= 3) {
                 queueCounterMap.put(queueId, counter);
             }
@@ -579,557 +405,336 @@ public class AnalyticsActivity extends AppCompatActivity {
     }
 
     private int getCounterNumber(DataSnapshot queue) {
-
         Object number = queue.child("counterNumber").getValue();
-
         if (!(number instanceof Number)) {
             number = queue.child("counter").getValue();
         }
 
         if (number instanceof Number) {
-
             int value = ((Number) number).intValue();
-
-            if (value >= 1 && value <= 3) {
-                return value;
-            }
+            if (value >= 1 && value <= 3) return value;
         }
 
-        String name = getQueueName(queue);
+        String name = firstString(queue, "name", "queueName",
+                "service", "serviceName");
+        if (name == null) return 0;
 
-        if (name == null) {
-            return 0;
-        }
+        String normalized = name.toLowerCase(Locale.ROOT)
+                .replace(" ", "").replace("_", "").replace("-", "");
 
-        String value = name.toLowerCase(Locale.ROOT)
-                .replace(" ", "")
-                .replace("_", "")
-                .replace("-", "");
+        if (normalized.contains("general") || normalized.contains("counter1")
+                || normalized.contains("counterone")) return 1;
 
-        if (value.contains("general")
-                || value.contains("counter1")
-                || value.contains("counterone")) {
-            return 1;
-        }
+        if (normalized.contains("document")
+                || normalized.contains("verification")
+                || normalized.contains("counter2")
+                || normalized.contains("countertwo")) return 2;
 
-        if (value.contains("document")
-                || value.contains("verification")
-                || value.contains("counter2")
-                || value.contains("countertwo")) {
-            return 2;
-        }
-
-        if (value.contains("support")
-                || value.contains("counter3")
-                || value.contains("counterthree")) {
-            return 3;
-        }
+        if (normalized.contains("support") || normalized.contains("counter3")
+                || normalized.contains("counterthree")) return 3;
 
         return 0;
     }
 
-    private String getQueueName(DataSnapshot queue) {
-
-        String[] fields = {
-                "name",
-                "queueName",
-                "service",
-                "serviceName"
-        };
-
-        for (String field : fields) {
-
-            String value = queue.child(field)
-                    .getValue(String.class);
-
-            if (value != null && !value.trim().isEmpty()) {
-                return value;
-            }
-        }
-
-        return null;
-    }
-
-    // ------------------------------------------------
-    // CALCULATE TOKEN STATISTICS
-    // ------------------------------------------------
-
     private void calculateStatistics() {
-
         resetStatistics();
-
-        if (latestTokens == null) {
-            return;
-        }
-
-        int completedFromPeriod = 0;
+        if (latestTokens == null) return;
 
         for (DataSnapshot token : latestTokens.getChildren()) {
+            String status = token.child("status").getValue(String.class);
+            if (status == null) continue;
 
-            if (!token.hasChild("status")) {
-                continue;
-            }
-
-            String status = token.child("status")
-                    .getValue(String.class);
-
-            if (status == null) {
-                continue;
-            }
-
-            long createdAt = getTimestamp(
-                    token,
-                    "createdAt",
-                    "timestamp"
-            );
-
-            long completedAt = getTimestamp(
-                    token,
-                    "completedAt",
-                    "servedAt"
-            );
+            long createdAt = getTimestamp(token, "createdAt", "timestamp");
+            long completedAt = getTimestamp(token, "completedAt", "servedAt");
+            long servedAt = getTimestamp(token, "servedAt", "completedAt");
 
             boolean completed = isCompleted(status);
             boolean waiting = isWaiting(status);
             boolean cancelled = isCancelled(status);
 
-            if (waiting) {
-                waitingNow++;
-            }
+            // Current waiting count is live and independent of the selected date range.
+            if (waiting) waitingNow++;
 
-            if (createdAt >= weekStart
-                    && createdAt < nextWeekStart) {
-
+            // Weekly chart: number of tokens created on each day of this week.
+            if (createdAt >= weekStart && createdAt < nextWeekStart) {
                 int dayIndex = getDayIndex(createdAt);
-
                 if (dayIndex >= 0 && dayIndex < 7) {
-
                     weeklyCreated[dayIndex]++;
-
-                    if (waiting) {
-                        weeklyStillWaiting[dayIndex]++;
-                    }
+                    if (waiting) weeklyWaiting[dayIndex]++;
                 }
             }
 
             boolean createdInPeriod =
-                    createdAt >= periodStart
-                            && createdAt < periodEnd;
+                    createdAt >= periodStart && createdAt < periodEnd;
 
             if (createdInPeriod) {
-
                 totalTokens++;
-
-                if (cancelled) {
-                    cancelledTokens++;
-                }
-
-                if (completed) {
-                    completedFromPeriod++;
-                }
+                if (cancelled) cancelledTokens++;
 
                 int counter = getTokenCounter(token);
-
                 if (counter >= 1 && counter <= 3) {
                     counterTotal[counter - 1]++;
+                    if (completed) counterCompleted[counter - 1]++;
                 }
             }
 
-            boolean completedInPeriod =
-                    completed
-                            && completedAt >= periodStart
-                            && completedAt < periodEnd;
+            boolean completedInPeriod = completed
+                    && completedAt >= periodStart
+                    && completedAt < periodEnd;
 
             if (completedInPeriod) {
-
                 completedServices++;
 
-                if (createdAt > 0 && completedAt > createdAt) {
-                    totalWaitMillis += completedAt - createdAt;
+                if (createdAt > 0 && servedAt > createdAt) {
+                    totalWaitMillis += servedAt - createdAt;
                     validWaitCount++;
                 }
+            }
+        }
 
-                int counter = getTokenCounter(token);
+        // Completion rate uses the selected period's created-token cohort.
+        // It reflects the current status of those tokens.
+        int completedFromPeriod = 0;
+        for (DataSnapshot token : latestTokens.getChildren()) {
+            long createdAt = getTimestamp(token, "createdAt", "timestamp");
+            String status = token.child("status").getValue(String.class);
 
-                if (counter >= 1 && counter <= 3) {
-                    counterCompleted[counter - 1]++;
-                }
+            if (createdAt >= periodStart && createdAt < periodEnd
+                    && status != null && isCompleted(status)) {
+                completedFromPeriod++;
             }
         }
 
         if (totalTokens > 0) {
             completionRate = Math.round(
-                    completedFromPeriod * 100f / totalTokens
-            );
+                    completedFromPeriod * 100f / totalTokens);
         }
     }
 
-    // ------------------------------------------------
-    // TOKEN COUNTER
-    // ------------------------------------------------
+    private void resetStatistics() {
+        totalTokens = 0;
+        completedServices = 0;
+        waitingNow = 0;
+        cancelledTokens = 0;
+        completionRate = 0;
+        totalWaitMillis = 0;
+        validWaitCount = 0;
+
+        for (int i = 0; i < 3; i++) {
+            counterTotal[i] = 0;
+            counterCompleted[i] = 0;
+        }
+
+        for (int i = 0; i < 7; i++) {
+            weeklyCreated[i] = 0;
+            weeklyWaiting[i] = 0;
+        }
+    }
 
     private int getTokenCounter(DataSnapshot token) {
-
-        String queueId = token.child("queueId")
-                .getValue(String.class);
-
-        if (queueId != null
-                && queueCounterMap.containsKey(queueId)) {
-
+        String queueId = token.child("queueId").getValue(String.class);
+        if (queueId != null && queueCounterMap.containsKey(queueId)) {
             return queueCounterMap.get(queueId);
         }
 
-        String serviceName = token.child("serviceName")
-                .getValue(String.class);
-
-        if (serviceName == null) {
-            serviceName = token.child("queueName")
-                    .getValue(String.class);
-        }
-
-        if (serviceName == null) {
-            return 0;
-        }
+        String serviceName = firstString(token, "serviceName", "queueName",
+                "organizationName");
+        if (serviceName == null) return 0;
 
         String value = serviceName.toLowerCase(Locale.ROOT);
-
-        if (value.contains("general")) {
-            return 1;
-        }
-
-        if (value.contains("document")
-                || value.contains("verification")) {
-            return 2;
-        }
-
-        if (value.contains("support")) {
-            return 3;
-        }
-
+        if (value.contains("general")) return 1;
+        if (value.contains("document") || value.contains("verification")) return 2;
+        if (value.contains("support")) return 3;
         return 0;
     }
 
-    // ------------------------------------------------
-    // TIMESTAMP HELPERS
-    // ------------------------------------------------
+    private String firstString(DataSnapshot snapshot, String... fields) {
+        for (String field : fields) {
+            String value = snapshot.child(field).getValue(String.class);
+            if (value != null && !value.trim().isEmpty()) return value;
+        }
+        return null;
+    }
 
-    private long getTimestamp(
-            DataSnapshot snapshot,
-            String primaryField,
-            String secondaryField) {
-
+    private long getTimestamp(DataSnapshot snapshot,
+                              String primaryField,
+                              String secondaryField) {
         Object value = snapshot.child(primaryField).getValue();
-
         if (!(value instanceof Number)) {
             value = snapshot.child(secondaryField).getValue();
         }
-
-        if (!(value instanceof Number)) {
-            return 0;
-        }
+        if (!(value instanceof Number)) return 0L;
 
         long timestamp = ((Number) value).longValue();
-
+        // Support Unix seconds as well as Java/Firebase milliseconds.
         if (timestamp > 0 && timestamp < 1000000000000L) {
             timestamp *= 1000L;
         }
-
         return timestamp;
     }
 
     private int getDayIndex(long timestamp) {
-
         Calendar calendar = Calendar.getInstance();
         calendar.setTimeInMillis(timestamp);
-
-        int day = calendar.get(Calendar.DAY_OF_WEEK);
-
-        return (day + 5) % 7;
+        return (calendar.get(Calendar.DAY_OF_WEEK) + 5) % 7;
     }
 
-    // ------------------------------------------------
-    // STATUS HELPERS
-    // ------------------------------------------------
-
     private boolean isCompleted(String status) {
-
         return "Served".equalsIgnoreCase(status)
                 || "Completed".equalsIgnoreCase(status);
     }
 
     private boolean isWaiting(String status) {
-
         return "Waiting".equalsIgnoreCase(status)
                 || "Pending".equalsIgnoreCase(status)
                 || "Next".equalsIgnoreCase(status);
     }
 
     private boolean isCancelled(String status) {
-
         return "Cancelled".equalsIgnoreCase(status);
     }
 
-    // ------------------------------------------------
-    // SUMMARY DISPLAY
-    // ------------------------------------------------
-
     private void displayStatistics() {
-
         tvTotalTokens.setText(String.valueOf(totalTokens));
         tvTotalServed.setText(String.valueOf(completedServices));
         tvWaitingTokens.setText(String.valueOf(waitingNow));
         tvCompletionRate.setText(completionRate + "%");
 
         if (validWaitCount > 0) {
-
             long averageMinutes =
                     (totalWaitMillis / validWaitCount) / 60000L;
-
             tvAverageWait.setText(averageMinutes + " min");
-
         } else {
             tvAverageWait.setText("—");
         }
     }
 
-    // ------------------------------------------------
-    // WEEKLY CHART
-    // ------------------------------------------------
-
     private void displayWeeklyChart() {
-
         int maximum = 1;
+        for (int count : weeklyCreated) maximum = Math.max(maximum, count);
 
-        for (int count : weeklyCreated) {
-            maximum = Math.max(maximum, count);
-        }
-
-        int maxHeight = 125;
-
+        int maxHeightDp = 125;
         for (int i = 0; i < chartBars.length; i++) {
-
             final int index = i;
-
             final int created = weeklyCreated[i];
-            final int waiting = weeklyStillWaiting[i];
+            final int waiting = weeklyWaiting[i];
 
-            int height;
+            int height = created == 0 ? 5
+                    : Math.max(12, (created * maxHeightDp) / maximum);
 
-            if (created == 0) {
-                height = 5;
-            } else {
-                height = Math.max(
-                        12,
-                        (created * maxHeight) / maximum
-                );
-            }
-
-            ViewGroup.LayoutParams params =
-                    chartBars[i].getLayoutParams();
-
+            ViewGroup.LayoutParams params = chartBars[i].getLayoutParams();
             params.height = dpToPx(height);
             chartBars[i].setLayoutParams(params);
 
-            chartBars[i].setOnClickListener(
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-
-                            String message = dayNames[index]
-                                    + ": " + created
-                                    + " tokens created, "
-                                    + waiting + " still waiting";
-
-                            Toast.makeText(
-                                    AnalyticsActivity.this,
-                                    message,
-                                    Toast.LENGTH_SHORT
-                            ).show();
-                        }
-                    });
+            chartBars[i].setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    Toast.makeText(
+                            AnalyticsActivity.this,
+                            dayNames[index] + ": " + created
+                                    + " tokens created, " + waiting
+                                    + " still waiting",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                }
+            });
         }
     }
 
-    // ------------------------------------------------
-    // COUNTER PERFORMANCE
-    // ------------------------------------------------
-
     private void displayCounterPerformance() {
+        int general = calculateRate(counterCompleted[0], counterTotal[0]);
+        int verification = calculateRate(counterCompleted[1], counterTotal[1]);
+        int support = calculateRate(counterCompleted[2], counterTotal[2]);
 
-        int rateOne = calculateRate(
-                counterCompleted[0],
-                counterTotal[0]
-        );
+        progressGeneral.setProgress(general);
+        progressVerification.setProgress(verification);
+        progressSupport.setProgress(support);
 
-        int rateTwo = calculateRate(
-                counterCompleted[1],
-                counterTotal[1]
-        );
-
-        int rateThree = calculateRate(
-                counterCompleted[2],
-                counterTotal[2]
-        );
-
-        progressGeneral.setProgress(rateOne);
-        progressVerification.setProgress(rateTwo);
-        progressSupport.setProgress(rateThree);
-
-        tvGeneralRate.setText(
-                rateOne + "% ("
-                        + counterCompleted[0] + "/"
-                        + counterTotal[0] + ")"
-        );
-
-        tvVerificationRate.setText(
-                rateTwo + "% ("
-                        + counterCompleted[1] + "/"
-                        + counterTotal[1] + ")"
-        );
-
-        tvSupportRate.setText(
-                rateThree + "% ("
-                        + counterCompleted[2] + "/"
-                        + counterTotal[2] + ")"
-        );
+        tvGeneralRate.setText(general + "% ("
+                + counterCompleted[0] + "/" + counterTotal[0] + ")");
+        tvVerificationRate.setText(verification + "% ("
+                + counterCompleted[1] + "/" + counterTotal[1] + ")");
+        tvSupportRate.setText(support + "% ("
+                + counterCompleted[2] + "/" + counterTotal[2] + ")");
     }
 
     private int calculateRate(int completed, int total) {
-
-        if (total <= 0) {
-            return 0;
-        }
-
+        if (total <= 0) return 0;
         return Math.round(completed * 100f / total);
     }
 
-    // ------------------------------------------------
-    // SMART INSIGHTS
-    // ------------------------------------------------
-
     private void displaySmartInsight() {
-
-        if (totalTokens == 0
-                && completedServices == 0
-                && waitingNow == 0) {
-
+        if (totalTokens == 0 && completedServices == 0 && waitingNow == 0) {
             tvSmartInsight.setText(
                     "No token activity was recorded for this period. "
-                            + "Try another period or check again later."
-            );
-
+                            + "Try another period or check your Firebase data.");
             return;
         }
 
         StringBuilder insight = new StringBuilder();
-
-        insight.append(
-                "Completed services: "
-                        + completedServices + ". "
-        );
-
-        insight.append(
-                "Currently waiting: "
-                        + waitingNow + ". "
-        );
+        insight.append("Served in this period: ")
+                .append(completedServices).append(". ");
+        insight.append("Currently waiting: ").append(waitingNow).append(". ");
 
         if (completionRate >= 80) {
-
-            insight.append(
-                    "The completion rate is strong at "
-                            + completionRate + "%."
-            );
-
+            insight.append("Completion is strong at ")
+                    .append(completionRate).append("%.");
         } else if (completionRate >= 50) {
-
-            insight.append(
-                    "The completion rate is moderate at "
-                            + completionRate + "%."
-            );
-
+            insight.append("Completion is moderate at ")
+                    .append(completionRate).append("%.");
         } else if (totalTokens > 0) {
-
-            insight.append(
-                    "The completion rate is "
-                            + completionRate
-                            + "%. Review queue allocation."
-            );
+            insight.append("Completion is ")
+                    .append(completionRate)
+                    .append("%. Review queue allocation and service flow.");
         }
 
+        if (cancelledTokens > 0) {
+            insight.append(" Cancelled in this period: ")
+                    .append(cancelledTokens).append(".");
+        }
         if (waitingNow > 0) {
-            insight.append(
-                    " Monitor waiting demand to avoid long queues."
-            );
+            insight.append(" Monitor waiting demand to reduce queue delays.");
         }
-
         if (validWaitCount == 0) {
-            insight.append(
-                    " Average wait is unavailable because valid "
-                            + "completion timestamps are missing."
-            );
+            insight.append(" Average wait is unavailable until valid "
+                    + "servedAt timestamps are recorded.");
         }
 
         tvSmartInsight.setText(insight.toString());
     }
 
-    // ------------------------------------------------
-    // LOGIN REDIRECT
-    // ------------------------------------------------
-
     private void goToLogin() {
-
-        Intent intent = new Intent(
-                AnalyticsActivity.this,
-                LoginActivity.class
-        );
-
-        intent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
-        );
-
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }
 
-    // ------------------------------------------------
-    // LIFECYCLE
-    // ------------------------------------------------
-
     @Override
     protected void onStart() {
         super.onStart();
-
         if (auth.getCurrentUser() == null) {
             goToLogin();
             return;
         }
-
         verifyAdmin();
     }
 
     @Override
     protected void onStop() {
-
         detachDataListeners();
 
-        if (adminListener != null) {
+        if (adminListener != null && adminRef != null) {
             adminRef.removeEventListener(adminListener);
             adminListener = null;
         }
 
         authorized = false;
-
         super.onStop();
     }
 
-    // ------------------------------------------------
-    // UTILITY
-    // ------------------------------------------------
-
     private int dpToPx(int dp) {
-
-        return (int) (dp * getResources()
-                .getDisplayMetrics().density);
+        return (int) (dp * getResources().getDisplayMetrics().density);
     }
 }

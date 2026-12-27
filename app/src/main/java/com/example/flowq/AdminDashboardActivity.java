@@ -1,13 +1,9 @@
 package com.example.flowq;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -31,27 +27,20 @@ import com.google.firebase.database.ValueEventListener;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 
 public class AdminDashboardActivity extends AppCompatActivity {
 
-    private TextView tvAdminInitial;
-    private TextView tvAdminName;
-    private TextView tvCustomerCount;
-    private TextView tvWaitingNow;
-    private TextView tvServedToday;
+    private TextView tvAdminInitial, tvAdminName;
+    private TextView tvCustomerCount, tvWaitingNow, tvServedToday;
     private TextView tvNoRecentActivity;
 
     private View btnNotifications;
+    private View btnQueueManagement, btnAnalytics;
+    private View btnRefresh, btnCreateQueue;
+    private View btnCustomerManagement;
+
     private BottomNavigationView adminBottomNavigation;
-
-    private View btnQueueManagement;
-    private View btnAnalytics;
-    private View btnRefresh;
-    private View btnCreateQueue;
-
     private LinearLayout layoutDashboardQueues;
     private RecyclerView rvRecentActivity;
 
@@ -77,8 +66,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
     private boolean listenersStarted = false;
 
     private int waitingCount = 0;
-    private int servedTodayCount = 0;
     private int servingCount = 0;
+    private int servedTodayCount = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -126,10 +115,11 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 findViewById(R.id.btnQueueManagement);
 
         btnAnalytics = findViewById(R.id.btnAnalytics);
-
         btnRefresh = findViewById(R.id.btnRefreshData);
-
         btnCreateQueue = findViewById(R.id.btnCreateQueue);
+
+        btnCustomerManagement =
+                findViewById(R.id.btnCustomerManagement);
 
         layoutDashboardQueues =
                 findViewById(R.id.layoutDashboardQueues);
@@ -139,7 +129,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
         rvRecentActivity = findViewById(R.id.rvRecentActivity);
 
         recentActivityList = new ArrayList<>();
-
         recentActivityAdapter =
                 new RecentAdapter(recentActivityList);
 
@@ -150,8 +139,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         rvRecentActivity.setAdapter(recentActivityAdapter);
         rvRecentActivity.setNestedScrollingEnabled(false);
 
-        FirebaseUser currentUser =
-                firebaseAuth.getCurrentUser();
+        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
 
         if (currentUser == null) {
             showNoActivity("Please log in to view activity.");
@@ -166,24 +154,18 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void loadRecentActivities() {
-
-        if (activityLogsReference == null) {
-            return;
-        }
+        if (activityLogsReference == null) return;
 
         activityQueryReference = activityLogsReference
                 .orderByChild("timestamp")
                 .limitToLast(10);
 
         activityListener = new ValueEventListener() {
-
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-
                 recentActivityList.clear();
 
                 for (DataSnapshot data : snapshot.getChildren()) {
-
                     RecentActivity activity =
                             data.getValue(RecentActivity.class);
 
@@ -193,7 +175,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 }
 
                 Collections.reverse(recentActivityList);
-
                 recentActivityAdapter.notifyDataSetChanged();
 
                 if (recentActivityList.isEmpty()) {
@@ -222,13 +203,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void startDashboardListeners() {
-
-        if (listenersStarted) {
-            return;
-        }
+        if (listenersStarted) return;
 
         listenersStarted = true;
-
         loadTokenStatistics();
         loadDashboardQueues();
     }
@@ -248,12 +225,22 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        startActivity(
-                                new Intent(
-                                        AdminDashboardActivity.this,
-                                        AnalyticsActivity.class
-                                )
-                        );
+                        startActivity(new Intent(
+                                AdminDashboardActivity.this,
+                                AnalyticsActivity.class
+                        ));
+                    }
+                }
+        );
+
+        btnCustomerManagement.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        startActivity(new Intent(
+                                AdminDashboardActivity.this,
+                                CustomerManagementActivity.class
+                        ));
                     }
                 }
         );
@@ -271,12 +258,10 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        startActivity(
-                                new Intent(
-                                        AdminDashboardActivity.this,
-                                        CreateQueueActivity.class
-                                )
-                        );
+                        startActivity(new Intent(
+                                AdminDashboardActivity.this,
+                                CreateQueueActivity.class
+                        ));
                     }
                 }
         );
@@ -294,12 +279,10 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        startActivity(
-                                new Intent(
-                                        AdminDashboardActivity.this,
-                                        AdminNotificationActivity.class
-                                )
-                        );
+                        startActivity(new Intent(
+                                AdminDashboardActivity.this,
+                                AdminNotificationActivity.class
+                        ));
                     }
                 }
         );
@@ -325,19 +308,13 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void loadAdminName() {
-
-        FirebaseUser currentUser =
-                firebaseAuth.getCurrentUser();
-
-        if (currentUser == null) {
-            return;
-        }
+        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
+        if (currentUser == null) return;
 
         usersReference.child(currentUser.getUid())
                 .child("name")
                 .addListenerForSingleValueEvent(
                         new ValueEventListener() {
-
                             @Override
                             public void onDataChange(
                                     @NonNull DataSnapshot snapshot) {
@@ -346,7 +323,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
                                         snapshot.getValue(String.class);
 
                                 if (name != null && !name.trim().isEmpty()) {
-
                                     tvAdminName.setText(
                                             "Welcome back, " + name
                                     );
@@ -355,13 +331,10 @@ public class AdminDashboardActivity extends AppCompatActivity {
                                             name.substring(0, 1)
                                                     .toUpperCase(Locale.ROOT)
                                     );
-
                                 } else {
-
                                     tvAdminName.setText(
                                             "Welcome back, Admin"
                                     );
-
                                     tvAdminInitial.setText("A");
                                 }
                             }
@@ -369,7 +342,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
                             @Override
                             public void onCancelled(
                                     @NonNull DatabaseError error) {
-
                                 tvAdminName.setText(
                                         "Welcome back, Admin"
                                 );
@@ -379,10 +351,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void loadCustomerCount() {
-
         usersReference.addListenerForSingleValueEvent(
                 new ValueEventListener() {
-
                     @Override
                     public void onDataChange(
                             @NonNull DataSnapshot snapshot) {
@@ -390,10 +360,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
                         int count = 0;
 
                         for (DataSnapshot user : snapshot.getChildren()) {
-
-                            String role =
-                                    user.child("role")
-                                            .getValue(String.class);
+                            String role = user.child("role")
+                                    .getValue(String.class);
 
                             if ("Customer".equalsIgnoreCase(role)
                                     || "User".equalsIgnoreCase(role)) {
@@ -401,44 +369,28 @@ public class AdminDashboardActivity extends AppCompatActivity {
                             }
                         }
 
-                        tvCustomerCount.setText(
-                                String.valueOf(count)
-                        );
+                        tvCustomerCount.setText(String.valueOf(count));
                     }
 
                     @Override
                     public void onCancelled(
                             @NonNull DatabaseError error) {
-
                         tvCustomerCount.setText("--");
-
-                        Toast.makeText(
-                                AdminDashboardActivity.this,
-                                "Customer count unavailable: "
-                                        + error.getMessage(),
-                                Toast.LENGTH_SHORT
-                        ).show();
                     }
                 }
         );
     }
 
     private void loadTokenStatistics() {
-
         tokenStatisticsListener = new ValueEventListener() {
-
             @Override
-            public void onDataChange(
-                    @NonNull DataSnapshot snapshot) {
-
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
                 latestTokens = snapshot;
                 calculateTokenStatistics(snapshot);
             }
 
             @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
-
+            public void onCancelled(@NonNull DatabaseError error) {
                 tvWaitingNow.setText("--");
                 tvServedToday.setText("--");
 
@@ -451,39 +403,31 @@ public class AdminDashboardActivity extends AppCompatActivity {
             }
         };
 
-        tokensReference.addValueEventListener(
-                tokenStatisticsListener
-        );
+        tokensReference.addValueEventListener(tokenStatisticsListener);
     }
 
     private void calculateTokenStatistics(DataSnapshot snapshot) {
-
         waitingCount = 0;
         servingCount = 0;
         servedTodayCount = 0;
 
         long startOfToday = getStartOfToday();
-        long startOfTomorrow = startOfToday + 24L * 60L * 60L * 1000L;
+        long startOfTomorrow =
+                startOfToday + 24L * 60L * 60L * 1000L;
 
         for (DataSnapshot token : snapshot.getChildren()) {
-
             String status =
                     token.child("status").getValue(String.class);
 
-            if (status == null) {
-                continue;
-            }
+            if (status == null) continue;
 
-            if (isWaiting(status)) {
-                waitingCount++;
-            }
+            if (isWaiting(status)) waitingCount++;
 
             if ("Serving".equalsIgnoreCase(status)) {
                 servingCount++;
             }
 
             if (isServed(status)) {
-
                 long completedAt = getCompletionTime(token);
 
                 if (completedAt >= startOfToday
@@ -500,7 +444,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private long getStartOfToday() {
-
         Calendar calendar = Calendar.getInstance();
 
         calendar.set(Calendar.HOUR_OF_DAY, 0);
@@ -512,15 +455,13 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private long getCompletionTime(DataSnapshot token) {
-
-        String[] possibleFields = {
+        String[] fields = {
                 "completedAt",
                 "servedAt",
                 "updatedAt"
         };
 
-        for (String field : possibleFields) {
-
+        for (String field : fields) {
             Object value = token.child(field).getValue();
 
             if (value instanceof Number) {
@@ -532,36 +473,26 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void loadDashboardQueues() {
-
         dashboardQueueListener = new ValueEventListener() {
-
             @Override
-            public void onDataChange(
-                    @NonNull DataSnapshot snapshot) {
-
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
                 latestQueues = snapshot;
                 renderDashboardQueues();
             }
 
             @Override
-            public void onCancelled(
-                    @NonNull DatabaseError error) {
-
+            public void onCancelled(@NonNull DatabaseError error) {
                 layoutDashboardQueues.removeAllViews();
-
                 addDashboardMessage(
                         "Unable to load queues: " + error.getMessage()
                 );
             }
         };
 
-        queuesReference.addValueEventListener(
-                dashboardQueueListener
-        );
+        queuesReference.addValueEventListener(dashboardQueueListener);
     }
 
     private void renderDashboardQueues() {
-
         if (layoutDashboardQueues == null || latestQueues == null) {
             return;
         }
@@ -570,83 +501,55 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         if (!latestQueues.exists()
                 || latestQueues.getChildrenCount() == 0) {
-
             addDashboardMessage(
                     "No queues created yet. Select Create Queue to add your first queue."
             );
-
             return;
         }
 
         for (DataSnapshot queue : latestQueues.getChildren()) {
-
             final String queueId = queue.getKey();
-
-            if (queueId == null) {
-                continue;
-            }
+            if (queueId == null) continue;
 
             String name = getQueueName(queue);
-
             if (name == null || name.trim().isEmpty()) {
                 name = "Unnamed queue";
             }
 
-            String category =
-                    readString(queue, "category", "type");
-
-            String service =
-                    readString(queue, "service", "serviceName");
-
+            String category = readString(queue, "category", "type");
+            String service = readString(queue, "service", "serviceName");
             boolean active = isQueueActive(queue);
 
             int waiting = getQueueTokenCount(queueId, "Waiting");
             int serving = getQueueTokenCount(queueId, "Serving");
 
             CardView card = new CardView(this);
-
             card.setRadius(dp(18));
             card.setCardElevation(dp(3));
             card.setUseCompatPadding(true);
             card.setCardBackgroundColor(0xFFFFFFFF);
 
             LinearLayout body = new LinearLayout(this);
-
             body.setOrientation(LinearLayout.VERTICAL);
-            body.setPadding(
-                    dp(16),
-                    dp(14),
-                    dp(16),
-                    dp(14)
-            );
+            body.setPadding(dp(16), dp(14), dp(16), dp(14));
 
             LinearLayout top = new LinearLayout(this);
-
             top.setGravity(Gravity.CENTER_VERTICAL);
             top.setOrientation(LinearLayout.HORIZONTAL);
 
             LinearLayout labels = new LinearLayout(this);
-
             labels.setOrientation(LinearLayout.VERTICAL);
-
-            labels.setLayoutParams(
-                    new LinearLayout.LayoutParams(
-                            0,
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            1
-                    )
-            );
+            labels.setLayoutParams(new LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1
+            ));
 
             TextView title = new TextView(this);
-
             title.setText(name);
             title.setTextColor(0xFF17136F);
             title.setTextSize(16);
-            title.setTypeface(
-                    null,
-                    android.graphics.Typeface.BOLD
-            );
-
+            title.setTypeface(null, android.graphics.Typeface.BOLD);
             labels.addView(title);
 
             String subtitle = "";
@@ -656,7 +559,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
             }
 
             if (service != null && !service.trim().isEmpty()) {
-
                 if (subtitle.isEmpty()) {
                     subtitle = service;
                 } else {
@@ -665,11 +567,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
             }
 
             TextView detail = new TextView(this);
-
             detail.setText(
                     subtitle.isEmpty() ? "Queue service" : subtitle
             );
-
             detail.setTextColor(0xFF77718F);
             detail.setTextSize(12);
 
@@ -678,36 +578,25 @@ public class AdminDashboardActivity extends AppCompatActivity {
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                     );
-
             detailParams.topMargin = dp(4);
-
             labels.addView(detail, detailParams);
             top.addView(labels);
 
             TextView status = new TextView(this);
-
             status.setText(active ? "● Open" : "● Paused");
-
             status.setTextColor(
                     active ? 0xFF07966C : 0xFFD98225
             );
-
             status.setTextSize(11);
-
-            status.setTypeface(
-                    null,
-                    android.graphics.Typeface.BOLD
-            );
-
+            status.setTypeface(null, android.graphics.Typeface.BOLD);
             top.addView(status);
+
             body.addView(top);
 
             TextView count = new TextView(this);
-
             count.setText(
                     waiting + " waiting  •  " + serving + " serving"
             );
-
             count.setTextColor(0xFF514A91);
             count.setTextSize(13);
 
@@ -716,30 +605,21 @@ public class AdminDashboardActivity extends AppCompatActivity {
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                     );
-
             countParams.topMargin = dp(12);
-
             body.addView(count, countParams);
 
             TextView manage = new TextView(this);
-
             manage.setText("Manage queue  →");
             manage.setTextColor(0xFF6138D8);
             manage.setTextSize(12);
-
-            manage.setTypeface(
-                    null,
-                    android.graphics.Typeface.BOLD
-            );
+            manage.setTypeface(null, android.graphics.Typeface.BOLD);
 
             LinearLayout.LayoutParams manageParams =
                     new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                     );
-
             manageParams.topMargin = dp(9);
-
             body.addView(manage, manageParams);
 
             card.addView(body);
@@ -749,7 +629,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                     );
-
             cardParams.bottomMargin = dp(10);
 
             layoutDashboardQueues.addView(card, cardParams);
@@ -758,14 +637,11 @@ public class AdminDashboardActivity extends AppCompatActivity {
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
-
                             Intent intent = new Intent(
                                     AdminDashboardActivity.this,
                                     QueueManagementActivity.class
                             );
-
                             intent.putExtra("queueId", queueId);
-
                             startActivity(intent);
                         }
                     }
@@ -784,7 +660,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
         }
 
         for (DataSnapshot token : latestTokens.getChildren()) {
-
             String tokenQueueId =
                     token.child("queueId").getValue(String.class);
 
@@ -808,109 +683,18 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void addDashboardMessage(String message) {
-
         TextView empty = new TextView(this);
 
         empty.setText(message);
         empty.setTextColor(0xFF77718F);
         empty.setTextSize(13);
         empty.setGravity(Gravity.CENTER);
-
-        empty.setPadding(
-                dp(16),
-                dp(24),
-                dp(16),
-                dp(24)
-        );
+        empty.setPadding(dp(16), dp(24), dp(16), dp(24));
 
         layoutDashboardQueues.addView(empty);
     }
 
-    private void saveNewQueue(
-            String name,
-            String category,
-            String service,
-            String location) {
-
-        FirebaseUser user =
-                firebaseAuth.getCurrentUser();
-
-        if (user == null) {
-
-            Toast.makeText(
-                    this,
-                    "Please log in again.",
-                    Toast.LENGTH_SHORT
-            ).show();
-
-            return;
-        }
-
-        DatabaseReference newQueueReference =
-                queuesReference.push();
-
-        Map<String, Object> queue =
-                new HashMap<String, Object>();
-
-        queue.put("queueId", newQueueReference.getKey());
-
-        queue.put("name", name);
-        queue.put("queueName", name);
-
-        queue.put("category", category);
-
-        queue.put("service", service);
-        queue.put("serviceName", service);
-
-        queue.put("location", location);
-        queue.put("address", location);
-
-        queue.put("status", "Open");
-        queue.put("isActive", true);
-
-        queue.put("lastTokenNumber", 0);
-
-        queue.put("peopleWaiting", 0);
-        queue.put("waitingCount", 0);
-        queue.put("currentWaiting", 0);
-
-        queue.put("currentlyServing", 0);
-
-        queue.put("estimatedWait", 0);
-        queue.put("estimatedWaitTime", 0);
-
-        queue.put("createdAt", System.currentTimeMillis());
-        queue.put("updatedAt", System.currentTimeMillis());
-
-        queue.put("createdBy", user.getUid());
-
-        newQueueReference.setValue(queue)
-                .addOnSuccessListener(unused -> {
-
-                    Toast.makeText(
-                            AdminDashboardActivity.this,
-                            "Queue created successfully.",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
-                    QueueHelper.logAdminAction(
-                            user.getUid(),
-                            "Queue created",
-                            name + " queue was created."
-                    );
-                })
-                .addOnFailureListener(error ->
-                        Toast.makeText(
-                                AdminDashboardActivity.this,
-                                "Could not create queue: "
-                                        + error.getMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
-    }
-
     private String getQueueName(DataSnapshot queue) {
-
         return readString(
                 queue,
                 "name",
@@ -925,7 +709,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
             String... keys) {
 
         for (String key : keys) {
-
             String value =
                     snapshot.child(key).getValue(String.class);
 
@@ -938,13 +721,10 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private boolean isQueueActive(DataSnapshot queue) {
-
         Boolean active =
                 queue.child("isActive").getValue(Boolean.class);
 
-        if (active != null) {
-            return active;
-        }
+        if (active != null) return active;
 
         String status =
                 queue.child("status").getValue(String.class);
@@ -955,7 +735,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private boolean isWaiting(String status) {
-
         return status != null
                 && (status.equalsIgnoreCase("Waiting")
                 || status.equalsIgnoreCase("Pending")
@@ -963,20 +742,17 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private boolean isServed(String status) {
-
         return status != null
                 && (status.equalsIgnoreCase("Served")
                 || status.equalsIgnoreCase("Completed"));
     }
 
     private void setupBottomNavigation() {
-
         adminBottomNavigation.setSelectedItemId(
                 R.id.nav_admin_home
         );
 
         adminBottomNavigation.setOnItemSelectedListener(item -> {
-
             int id = item.getItemId();
 
             if (id == R.id.nav_admin_home) {
@@ -984,32 +760,23 @@ public class AdminDashboardActivity extends AppCompatActivity {
             }
 
             if (id == R.id.nav_admin_queues) {
-
                 openQueueManagement();
                 return true;
             }
 
             if (id == R.id.nav_admin_analytics) {
-
-                startActivity(
-                        new Intent(
-                                this,
-                                AnalyticsActivity.class
-                        )
-                );
-
+                startActivity(new Intent(
+                        this,
+                        AnalyticsActivity.class
+                ));
                 return true;
             }
 
             if (id == R.id.nav_admin_marketplace) {
-
-                startActivity(
-                        new Intent(
-                                this,
-                                MarketplaceActivity.class
-                        )
-                );
-
+                startActivity(new Intent(
+                        this,
+                        MarketplaceActivity.class
+                ));
                 return true;
             }
 
@@ -1018,31 +785,22 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void openQueueManagement() {
-
-        startActivity(
-                new Intent(
-                        AdminDashboardActivity.this,
-                        QueueManagementActivity.class
-                )
-        );
+        startActivity(new Intent(
+                AdminDashboardActivity.this,
+                QueueManagementActivity.class
+        ));
     }
 
     private void openProfile() {
-
-        startActivity(
-                new Intent(
-                        AdminDashboardActivity.this,
-                        ProfileActivity.class
-                )
-        );
+        startActivity(new Intent(
+                AdminDashboardActivity.this,
+                ProfileActivity.class
+        ));
     }
 
     private int dp(int value) {
-
         return (int) (
-                value * getResources()
-                        .getDisplayMetrics()
-                        .density + 0.5f
+                value * getResources().getDisplayMetrics().density + 0.5f
         );
     }
 
@@ -1052,7 +810,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         if (firebaseAuth != null
                 && firebaseAuth.getCurrentUser() != null) {
-
             loadAdminName();
             loadCustomerCount();
         }
@@ -1064,15 +821,11 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         if (activityQueryReference != null
                 && activityListener != null) {
-
-            activityQueryReference.removeEventListener(
-                    activityListener
-            );
+            activityQueryReference.removeEventListener(activityListener);
         }
 
         if (tokensReference != null
                 && tokenStatisticsListener != null) {
-
             tokensReference.removeEventListener(
                     tokenStatisticsListener
             );
@@ -1080,7 +833,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         if (queuesReference != null
                 && dashboardQueueListener != null) {
-
             queuesReference.removeEventListener(
                     dashboardQueueListener
             );

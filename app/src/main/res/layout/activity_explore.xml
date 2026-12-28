@@ -5,7 +5,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#EDE9FF">
+    android:background="@drawable/bg_flowq">
+
+    <!-- ================================= -->
+    <!-- HEADER TOP BAR                    -->
+    <!-- ================================= -->
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,12 +20,13 @@
 
         <TextView
             android:id="@+id/btnBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:gravity="center"
             android:text="‹"
             android:textSize="32sp"
-            android:textColor="#17136F"
+            android:textColor="#17105F"
+            android:textStyle="bold"
             android:background="@drawable/bg_badge"
             android:clickable="true"
             android:focusable="true"/>
@@ -31,24 +36,26 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:layout_marginStart="12dp">
+            android:layout_marginStart="14dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Explore"
-                android:textColor="#17136F"
-                android:textSize="23sp"
+                android:textColor="#17105F"
+                android:textSize="24sp"
                 android:textStyle="bold"/>
 
             <TextView
                 android:id="@+id/tvExploreSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Discover shops and offers"
+                android:layout_marginTop="2dp"
+                android:text="Discover shops and promotional offers"
                 android:textColor="#77718F"
-                android:textSize="11sp"/>
+                android:textSize="12sp"/>
         </LinearLayout>
+
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -66,20 +73,22 @@
             android:paddingEnd="18dp"
             android:paddingBottom="24dp">
 
+            <!-- Search Field -->
             <EditText
                 android:id="@+id/etExploreSearch"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:hint="Search shops, offers or locations"
+                android:hint="Search shops, offers or locations..."
                 android:singleLine="true"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:textColor="#17136F"
+                android:textColor="#17105F"
                 android:textColorHint="#89839F"
                 android:textSize="13sp"
                 android:background="@drawable/bg_glass_card"
                 android:inputType="text"/>
 
+            <!-- Explore Queues Promo Card -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -98,7 +107,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Looking for a service?"
-                        android:textColor="#17136F"
+                        android:textColor="#17105F"
                         android:textSize="16sp"
                         android:textStyle="bold"/>
 
@@ -106,7 +115,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Find hospitals, banks and other queues around you."
+                        android:text="Find hospitals, salons and other digital queues around you."
                         android:textColor="#77718F"
                         android:textSize="12sp"/>
 
@@ -120,16 +129,18 @@
                         android:textColor="#FFFFFF"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        android:background="@drawable/bg_selected"
+                        android:background="@drawable/bg_primary_button"
                         android:clickable="true"
                         android:focusable="true"/>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- SECTION 1: SHOPS -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="25dp"
+                android:layout_marginTop="22dp"
+                android:layout_marginBottom="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -138,7 +149,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Nearby Shops &amp; Stalls"
-                    android:textColor="#17136F"
+                    android:textColor="#17105F"
                     android:textSize="18sp"
                     android:textStyle="bold"/>
 
@@ -147,8 +158,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
-                    android:textColor="#6653B5"
-                    android:textSize="14sp"
+                    android:textColor="#6254D9"
+                    android:textSize="15sp"
                     android:textStyle="bold"/>
             </LinearLayout>
 
@@ -156,11 +167,12 @@
                 android:id="@+id/tvShopsEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:padding="22dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
                 android:text="Loading shops..."
                 android:textColor="#77718F"
-                android:textSize="13sp"/>
+                android:textSize="13sp"
+                android:visibility="gone"/>
 
             <LinearLayout
                 android:id="@+id/layoutShops"
@@ -168,10 +180,12 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"/>
 
+            <!-- SECTION 2: PROMOTIONS -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -180,7 +194,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Offers &amp; Promotions"
-                    android:textColor="#17136F"
+                    android:textColor="#17105F"
                     android:textSize="18sp"
                     android:textStyle="bold"/>
 
@@ -189,8 +203,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
-                    android:textColor="#6653B5"
-                    android:textSize="14sp"
+                    android:textColor="#6254D9"
+                    android:textSize="15sp"
                     android:textStyle="bold"/>
             </LinearLayout>
 
@@ -198,11 +212,12 @@
                 android:id="@+id/tvPromotionsEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:padding="22dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
                 android:text="Loading promotions..."
                 android:textColor="#77718F"
-                android:textSize="13sp"/>
+                android:textSize="13sp"
+                android:visibility="gone"/>
 
             <LinearLayout
                 android:id="@+id/layoutPromotions"
@@ -212,4 +227,5 @@
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
 </LinearLayout>

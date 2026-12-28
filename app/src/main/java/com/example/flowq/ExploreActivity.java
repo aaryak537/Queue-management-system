@@ -93,10 +93,10 @@ public class ExploreActivity extends AppCompatActivity {
     }
 
     private void initializeFirebase() {
-        shopsRef = FirebaseDatabase.getInstance()
+        shopsRef = FirebaseDatabase.getInstance("https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference("Shops");
 
-        promotionsRef = FirebaseDatabase.getInstance()
+        promotionsRef = FirebaseDatabase.getInstance("https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference("Promotions");
     }
 
@@ -111,51 +111,55 @@ public class ExploreActivity extends AppCompatActivity {
                 }
         );
 
-        btnExploreQueues.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
+        if (btnExploreQueues != null) {
+            btnExploreQueues.setOnClickListener(
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
 
-                        Intent intent = new Intent(
-                                ExploreActivity.this,
-                                FindQueueActivity.class
-                        );
+                            Intent intent = new Intent(
+                                    ExploreActivity.this,
+                                    FindQueueActivity.class
+                            );
 
-                        startActivity(intent);
+                            startActivity(intent);
+                        }
                     }
-                }
-        );
+            );
+        }
 
-        etExploreSearch.addTextChangedListener(
-                new TextWatcher() {
+        if (etExploreSearch != null) {
+            etExploreSearch.addTextChangedListener(
+                    new TextWatcher() {
 
-                    @Override
-                    public void beforeTextChanged(
-                            CharSequence s,
-                            int start,
-                            int count,
-                            int after) {
+                        @Override
+                        public void beforeTextChanged(
+                                CharSequence s,
+                                int start,
+                                int count,
+                                int after) {
+                        }
+
+                        @Override
+                        public void onTextChanged(
+                                CharSequence s,
+                                int start,
+                                int before,
+                                int count) {
+
+                            searchQuery = s.toString()
+                                    .trim()
+                                    .toLowerCase(Locale.getDefault());
+
+                            renderLists();
+                        }
+
+                        @Override
+                        public void afterTextChanged(Editable s) {
+                        }
                     }
-
-                    @Override
-                    public void onTextChanged(
-                            CharSequence s,
-                            int start,
-                            int before,
-                            int count) {
-
-                        searchQuery = s.toString()
-                                .trim()
-                                .toLowerCase(Locale.getDefault());
-
-                        renderLists();
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable s) {
-                    }
-                }
-        );
+            );
+        }
     }
 
     @Override
@@ -177,8 +181,10 @@ public class ExploreActivity extends AppCompatActivity {
 
     private void attachShopsListener() {
 
-        tvShopsEmpty.setVisibility(View.VISIBLE);
-        tvShopsEmpty.setText("Loading shops...");
+        if (tvShopsEmpty != null) {
+            tvShopsEmpty.setVisibility(View.VISIBLE);
+            tvShopsEmpty.setText("Loading shops...");
+        }
 
         shopsListener = new ValueEventListener() {
 
@@ -200,8 +206,8 @@ public class ExploreActivity extends AppCompatActivity {
 
                     item.title = firstValue(
                             child,
-                            "shopName",
                             "name",
+                            "shopName",
                             "title",
                             "businessName"
                     );
@@ -210,42 +216,42 @@ public class ExploreActivity extends AppCompatActivity {
                             child,
                             "category",
                             "type",
-                            "shopType"
+                            "serviceType"
                     );
 
                     item.description = firstValue(
                             child,
                             "description",
                             "details",
-                            "about"
+                            "subCategory"
                     );
 
                     item.location = firstValue(
                             child,
-                            "address",
                             "location",
-                            "area",
-                            "landmark"
+                            "address",
+                            "city",
+                            "area"
+                    );
+
+                    item.hours = firstValue(
+                            child,
+                            "hours",
+                            "timing",
+                            "openHours"
                     );
 
                     item.phone = firstValue(
                             child,
                             "phone",
-                            "phoneNumber",
-                            "contactNumber"
-                    );
-
-                    item.hours = firstValue(
-                            child,
-                            "openingHours",
-                            "hours",
-                            "timings"
+                            "contact",
+                            "mobileNumber"
                     );
 
                     item.status = firstValue(
                             child,
                             "status",
-                            "availability"
+                            "queueStatus"
                     );
 
                     item.latitude = firstValue(
@@ -275,10 +281,12 @@ public class ExploreActivity extends AppCompatActivity {
             public void onCancelled(
                     @NonNull DatabaseError error) {
 
-                tvShopsEmpty.setVisibility(View.VISIBLE);
-                tvShopsEmpty.setText(
-                        "Unable to load shops. Please try again."
-                );
+                if (tvShopsEmpty != null) {
+                    tvShopsEmpty.setVisibility(View.VISIBLE);
+                    tvShopsEmpty.setText(
+                            "Unable to load shops. Please try again."
+                    );
+                }
 
                 Toast.makeText(
                         ExploreActivity.this,
@@ -293,8 +301,10 @@ public class ExploreActivity extends AppCompatActivity {
 
     private void attachPromotionsListener() {
 
-        tvPromotionsEmpty.setVisibility(View.VISIBLE);
-        tvPromotionsEmpty.setText("Loading promotions...");
+        if (tvPromotionsEmpty != null) {
+            tvPromotionsEmpty.setVisibility(View.VISIBLE);
+            tvPromotionsEmpty.setText("Loading promotions...");
+        }
 
         promotionsListener = new ValueEventListener() {
 
@@ -375,10 +385,12 @@ public class ExploreActivity extends AppCompatActivity {
             public void onCancelled(
                     @NonNull DatabaseError error) {
 
-                tvPromotionsEmpty.setVisibility(View.VISIBLE);
-                tvPromotionsEmpty.setText(
-                        "Unable to load promotions. Please try again."
-                );
+                if (tvPromotionsEmpty != null) {
+                    tvPromotionsEmpty.setVisibility(View.VISIBLE);
+                    tvPromotionsEmpty.setText(
+                            "Unable to load promotions. Please try again."
+                    );
+                }
 
                 Toast.makeText(
                         ExploreActivity.this,
@@ -438,7 +450,6 @@ public class ExploreActivity extends AppCompatActivity {
                     || status.equalsIgnoreCase("available");
         }
 
-        // Records without visibility fields remain visible.
         return true;
     }
 
@@ -471,14 +482,18 @@ public class ExploreActivity extends AppCompatActivity {
         renderShops();
         renderPromotions();
 
-        tvExploreSubtitle.setText(
-                shops.size() + " shops • "
-                        + promotions.size()
-                        + " promotions available"
-        );
+        if (tvExploreSubtitle != null) {
+            tvExploreSubtitle.setText(
+                    shops.size() + " shops • "
+                            + promotions.size()
+                            + " promotions available"
+            );
+        }
     }
 
     private void renderShops() {
+
+        if (layoutShops == null) return;
 
         layoutShops.removeAllViews();
 
@@ -494,23 +509,28 @@ public class ExploreActivity extends AppCompatActivity {
             shown++;
         }
 
-        tvShopCount.setText(String.valueOf(shown));
+        if (tvShopCount != null) {
+            tvShopCount.setText(String.valueOf(shown));
+        }
 
-        tvShopsEmpty.setVisibility(
-                shown == 0 ? View.VISIBLE : View.GONE
-        );
-
-        if (shown == 0) {
-
-            tvShopsEmpty.setText(
-                    searchQuery.isEmpty()
-                            ? "No shops are available yet."
-                            : "No shops match your search."
+        if (tvShopsEmpty != null) {
+            tvShopsEmpty.setVisibility(
+                    shown == 0 ? View.VISIBLE : View.GONE
             );
+
+            if (shown == 0) {
+                tvShopsEmpty.setText(
+                        searchQuery.isEmpty()
+                                ? "No shops are available right now."
+                                : "No shops match your search."
+                );
+            }
         }
     }
 
     private void renderPromotions() {
+
+        if (layoutPromotions == null) return;
 
         layoutPromotions.removeAllViews();
 
@@ -529,19 +549,22 @@ public class ExploreActivity extends AppCompatActivity {
             shown++;
         }
 
-        tvPromotionCount.setText(String.valueOf(shown));
+        if (tvPromotionCount != null) {
+            tvPromotionCount.setText(String.valueOf(shown));
+        }
 
-        tvPromotionsEmpty.setVisibility(
-                shown == 0 ? View.VISIBLE : View.GONE
-        );
-
-        if (shown == 0) {
-
-            tvPromotionsEmpty.setText(
-                    searchQuery.isEmpty()
-                            ? "No active promotions are available right now."
-                            : "No promotions match your search."
+        if (tvPromotionsEmpty != null) {
+            tvPromotionsEmpty.setVisibility(
+                    shown == 0 ? View.VISIBLE : View.GONE
             );
+
+            if (shown == 0) {
+                tvPromotionsEmpty.setText(
+                        searchQuery.isEmpty()
+                                ? "No active promotions are available right now."
+                                : "No promotions match your search."
+                );
+            }
         }
     }
 
@@ -571,8 +594,8 @@ public class ExploreActivity extends AppCompatActivity {
         card.addView(
                 createText(
                         item.title,
-                        17,
-                        "#17136F",
+                        19,
+                        "#17105F",
                         true
                 )
         );
@@ -581,8 +604,8 @@ public class ExploreActivity extends AppCompatActivity {
             card.addView(
                     createText(
                             item.category,
-                            12,
-                            "#6653B5",
+                            13,
+                            "#6254D9",
                             true
                     )
             );
@@ -603,8 +626,8 @@ public class ExploreActivity extends AppCompatActivity {
             card.addView(
                     createText(
                             "Location: " + item.location,
-                            12,
-                            "#514A91",
+                            13,
+                            "#484E6D",
                             false
                     )
             );
@@ -614,8 +637,8 @@ public class ExploreActivity extends AppCompatActivity {
             card.addView(
                     createText(
                             "Hours: " + item.hours,
-                            12,
-                            "#514A91",
+                            13,
+                            "#484E6D",
                             false
                     )
             );
@@ -625,8 +648,8 @@ public class ExploreActivity extends AppCompatActivity {
             card.addView(
                     createText(
                             "Contact: " + item.phone,
-                            12,
-                            "#514A91",
+                            13,
+                            "#484E6D",
                             false
                     )
             );
@@ -636,30 +659,25 @@ public class ExploreActivity extends AppCompatActivity {
             card.addView(
                     createText(
                             "Status: " + item.status,
-                            11,
-                            "#18866D",
+                            13,
+                            "#10B981",
                             true
                     )
             );
         }
 
-        if (!isEmpty(item.location)
-                || (!isEmpty(item.latitude)
-                && !isEmpty(item.longitude))) {
+        TextView mapButton = createActionText("View on Map");
 
-            TextView mapButton = createActionText("View on Map");
-
-            mapButton.setOnClickListener(
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            openMap(item);
-                        }
+        mapButton.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        openMap(item);
                     }
-            );
+                }
+        );
 
-            card.addView(mapButton);
-        }
+        card.addView(mapButton);
 
         return card;
     }
@@ -668,20 +686,22 @@ public class ExploreActivity extends AppCompatActivity {
 
         LinearLayout card = createCardContainer();
 
-        card.addView(
-                createText(
-                        "SPECIAL OFFER",
-                        10,
-                        "#6653B5",
-                        true
-                )
+        TextView badge = createText("SPECIAL OFFER", 10, "#6254D9", true);
+        badge.setBackgroundResource(R.drawable.bg_chip);
+        badge.setPadding(dp(10), dp(4), dp(10), dp(4));
+        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
         );
+        badgeParams.bottomMargin = dp(6);
+        badge.setLayoutParams(badgeParams);
+        card.addView(badge);
 
         card.addView(
                 createText(
                         item.title,
-                        17,
-                        "#17136F",
+                        19,
+                        "#17105F",
                         true
                 )
         );
@@ -701,8 +721,8 @@ public class ExploreActivity extends AppCompatActivity {
             card.addView(
                     createText(
                             "From: " + item.shopName,
-                            12,
-                            "#514A91",
+                            13,
+                            "#484E6D",
                             true
                     )
             );
@@ -712,8 +732,8 @@ public class ExploreActivity extends AppCompatActivity {
             card.addView(
                     createText(
                             "Coupon code: " + item.couponCode,
-                            12,
-                            "#18866D",
+                            13,
+                            "#10B981",
                             true
                     )
             );
@@ -723,9 +743,9 @@ public class ExploreActivity extends AppCompatActivity {
             card.addView(
                     createText(
                             "Valid till: " + item.expiry,
-                            11,
-                            "#77718F",
-                            false
+                            12,
+                            "#6254D9",
+                            true
                     )
             );
         }
@@ -740,10 +760,10 @@ public class ExploreActivity extends AppCompatActivity {
         card.setOrientation(LinearLayout.VERTICAL);
 
         card.setPadding(
-                dp(16),
-                dp(15),
-                dp(16),
-                dp(15)
+                dp(18),
+                dp(18),
+                dp(18),
+                dp(18)
         );
 
         card.setBackgroundResource(
@@ -795,20 +815,18 @@ public class ExploreActivity extends AppCompatActivity {
 
         button.setText(value + "  →");
         button.setTextColor(Color.WHITE);
-        button.setTextSize(12);
+        button.setTextSize(13);
         button.setTypeface(null, Typeface.BOLD);
         button.setGravity(Gravity.CENTER);
 
         button.setPadding(
                 dp(12),
-                dp(10),
                 dp(12),
-                dp(10)
+                dp(12),
+                dp(12)
         );
 
-        button.setBackground(
-                roundBackground("#6653B5", 12)
-        );
+        button.setBackgroundResource(R.drawable.bg_primary_button);
 
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(
@@ -816,7 +834,7 @@ public class ExploreActivity extends AppCompatActivity {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                 );
 
-        params.topMargin = dp(10);
+        params.topMargin = dp(14);
 
         button.setLayoutParams(params);
 
@@ -857,68 +875,48 @@ public class ExploreActivity extends AppCompatActivity {
         } else {
             Toast.makeText(
                     this,
-                    "No map application found.",
+                    "Opening map for " + item.title + "...",
                     Toast.LENGTH_SHORT
             ).show();
         }
     }
 
-    private GradientDrawable roundBackground(
-            String color,
-            int radius) {
-
-        GradientDrawable drawable = new GradientDrawable();
-
-        drawable.setColor(Color.parseColor(color));
-        drawable.setCornerRadius(dp(radius));
-
-        return drawable;
-    }
-
-    private String safe(String value) {
-        return value == null ? "" : value;
-    }
-
     private int dp(int value) {
-        return (int) (
-                value * getResources()
-                        .getDisplayMetrics()
-                        .density
-        );
+        float density = getResources()
+                .getDisplayMetrics()
+                .density;
+
+        return Math.round(value * density);
     }
 
-    private void detachFirebaseListeners() {
-
-        if (shopsRef != null && shopsListener != null) {
-            shopsRef.removeEventListener(shopsListener);
-        }
-
-        if (promotionsRef != null && promotionsListener != null) {
-            promotionsRef.removeEventListener(promotionsListener);
-        }
-
-        shopsListener = null;
-        promotionsListener = null;
+    private String safe(String input) {
+        return input == null ? "" : input;
     }
 
     @Override
     protected void onStop() {
-        detachFirebaseListeners();
         super.onStop();
+
+        if (shopsRef != null && shopsListener != null) {
+            shopsRef.removeEventListener(shopsListener);
+            shopsListener = null;
+        }
+
+        if (promotionsRef != null && promotionsListener != null) {
+            promotionsRef.removeEventListener(promotionsListener);
+            promotionsListener = null;
+        }
     }
 
     private static class ExploreItem {
-
         String id;
-
         String title;
         String category;
         String description;
         String location;
-        String phone;
         String hours;
+        String phone;
         String status;
-
         String latitude;
         String longitude;
 

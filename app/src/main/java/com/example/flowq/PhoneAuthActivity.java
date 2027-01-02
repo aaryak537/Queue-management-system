@@ -56,7 +56,7 @@ public class PhoneAuthActivity extends AppCompatActivity {
 
         mAuth = FirebaseAuth.getInstance();
 
-        usersRef = FirebaseDatabase.getInstance()
+        usersRef = FirebaseDatabase.getInstance("https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference("Users");
 
         phoneNumber = getIntent().getStringExtra("phone_number");

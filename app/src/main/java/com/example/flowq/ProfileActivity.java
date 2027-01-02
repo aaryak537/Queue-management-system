@@ -112,7 +112,7 @@ public class ProfileActivity extends AppCompatActivity {
             return false;
         }
 
-        userRef = FirebaseDatabase.getInstance()
+        userRef = FirebaseDatabase.getInstance("https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference("Users")
                 .child(currentUser.getUid());
 

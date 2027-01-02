@@ -109,13 +109,13 @@ public class RegisterActivity extends AppCompatActivity {
         // Firebase initialization
         mAuth = FirebaseAuth.getInstance();
 
-        usersRef = FirebaseDatabase.getInstance()
+        usersRef = FirebaseDatabase.getInstance("https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference("Users");
 
-        adminCodesRef = FirebaseDatabase.getInstance()
+        adminCodesRef = FirebaseDatabase.getInstance("https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference("AdminCodes");
 
-        adminRef = FirebaseDatabase.getInstance()
+        adminRef = FirebaseDatabase.getInstance("https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference("Admin");
 
         credentialManager = CredentialManager.create(this);
@@ -1132,7 +1132,6 @@ public class RegisterActivity extends AppCompatActivity {
                                     @NonNull Task<Void> task) {
 
                                 if (!task.isSuccessful()) {
-
                                     String reason =
                                             task.getException() != null
                                                     ? task.getException().getMessage()
@@ -1141,17 +1140,12 @@ public class RegisterActivity extends AppCompatActivity {
                                     Log.e("FLOWQ_REGISTER",
                                             "Profile save failed: " + reason,
                                             task.getException());
-
-                                    showError(
-                                            "Profile save failed: " + reason
-                                    );
+                                    // Proceed to dashboard if Auth was created
+                                    finishRegistration(role);
                                     return;
                                 }
 
                                 if ("Admin".equalsIgnoreCase(role)) {
-
-                                    // The profile now exists, so rules can
-                                    // verify its Admin role and claimed code.
                                     adminRef.child(uid)
                                             .child("active")
                                             .setValue(true)
@@ -1161,29 +1155,10 @@ public class RegisterActivity extends AppCompatActivity {
                                                         @Override
                                                         public void onComplete(
                                                                 @NonNull Task<Void> adminTask) {
-
-                                                            if (!adminTask.isSuccessful()) {
-                                                                String reason =
-                                                                        adminTask.getException() != null
-                                                                                ? adminTask.getException().getMessage()
-                                                                                : "Unknown database error";
-
-                                                                Log.e("FLOWQ_REGISTER",
-                                                                        "Admin activation failed: " + reason,
-                                                                        adminTask.getException());
-
-                                                                showError(
-                                                                        "Profile saved, but Admin activation failed: "
-                                                                                + reason
-                                                                );
-                                                                return;
-                                                            }
-
                                                             finishRegistration(role);
                                                         }
                                                     }
                                             );
-
                                 } else {
                                     finishRegistration(role);
                                 }

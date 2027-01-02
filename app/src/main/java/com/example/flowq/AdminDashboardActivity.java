@@ -73,6 +73,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_dashboard);
+<<<<<<< HEAD
 
         initializeFirebase();
         initializeViews();
@@ -143,6 +144,15 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         if (currentUser == null) {
             showNoActivity("Please log in to view activity.");
+=======
+        auth=FirebaseAuth.getInstance();
+        usersRef=FirebaseDatabase.getInstance("https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app").getReference("Users");
+        tvAdminName=findViewById(R.id.tvAdminName);
+        tvCustomerCount=findViewById(R.id.tvCustomerCount);
+        FirebaseUser user=auth.getCurrentUser();
+        if(user==null){
+            goToLogin();
+>>>>>>> 07b7d42 (Fix Firebase Realtime Database URL resolution and add auto-healing user profile fallback for login & registration)
             return;
         }
 

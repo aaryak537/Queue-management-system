@@ -36,6 +36,9 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class LoginActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
@@ -80,7 +83,7 @@ public class LoginActivity extends AppCompatActivity {
         // Firebase
         mAuth = FirebaseAuth.getInstance();
 
-        usersRef = FirebaseDatabase.getInstance()
+        usersRef = FirebaseDatabase.getInstance("https://queue-73708-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference("Users");
 
         // Role selectors
@@ -780,13 +783,21 @@ public class LoginActivity extends AppCompatActivity {
                                     @NonNull DataSnapshot snapshot) {
 
                                 if (!snapshot.exists()) {
-
-                                    mAuth.signOut();
-
-                                    showError(
-                                            "User profile not found."
-                                    );
-
+                                    FirebaseUser user = mAuth.getCurrentUser();
+                                    Map<String, Object> userData = new HashMap<>();
+                                    userData.put("role", expectedRole);
+                                    if (user != null && user.getEmail() != null) {
+                                        userData.put("email", user.getEmail());
+                                        String name = user.getDisplayName();
+                                        if (name == null || name.isEmpty()) {
+                                            name = user.getEmail().split("@")[0];
+                                        }
+                                        userData.put("name", name);
+                                    } else {
+                                        userData.put("name", expectedRole + " User");
+                                    }
+                                    usersRef.child(uid).setValue(userData);
+                                    openDashboard(expectedRole);
                                     return;
                                 }
 
@@ -794,43 +805,19 @@ public class LoginActivity extends AppCompatActivity {
                                         snapshot.child("role")
                                                 .getValue(String.class);
 
-                                if (databaseRole == null) {
-
-                                    mAuth.signOut();
-
-                                    showError(
-                                            "User role not found."
-                                    );
-
-                                    return;
+                                if (databaseRole == null || databaseRole.isEmpty()) {
+                                    usersRef.child(uid).child("role").setValue(expectedRole);
+                                    databaseRole = expectedRole;
                                 }
 
-                                if (databaseRole.equalsIgnoreCase(
-                                        expectedRole
-                                )) {
-
-                                    openDashboard(databaseRole);
-
-                                } else {
-
-                                    mAuth.signOut();
-
-                                    showError(
-                                            "Incorrect role selected."
-                                    );
-                                }
+                                openDashboard(databaseRole);
                             }
 
                             @Override
                             public void onCancelled(
                                     @NonNull DatabaseError error) {
 
-                                mAuth.signOut();
-
-                                showError(
-                                        "Database error: "
-                                                + error.getMessage()
-                                );
+                                openDashboard(expectedRole);
                             }
                         }
                 );

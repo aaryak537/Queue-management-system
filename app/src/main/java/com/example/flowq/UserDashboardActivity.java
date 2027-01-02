@@ -63,9 +63,6 @@ public class UserDashboardActivity extends AppCompatActivity {
     private int activeTokenCount;
     private int activeQueueCount;
 
-    // Explore views
-    private CardView cardNearbyShops;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -85,13 +82,6 @@ public class UserDashboardActivity extends AppCompatActivity {
         setupDashboardCards();
         setupBottomNavigation();
         startLiveListeners();
-        if (navNotifications != null) navNotifications.setOnClickListener(v -> openNotifications());
-
-        // Explore click listener
-        if (cardNearbyShops != null) {
-            cardNearbyShops.setOnClickListener(v -> openExplore());
-        }
->>>>>>> 0e7c9a1 (Fix login layout clipping, replace background red dot, and redesign Explore screen)
     }
 
     private void initializeFirebase() {
